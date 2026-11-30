@@ -1,0 +1,31 @@
+/* Predict page layout. Everything is scoped to .predict so it cannot leak into other pages. */
+.predict { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1080px) {
+  .predict { grid-template-columns: 312px minmax(0, 1fr); gap: 28px; }
+}
+.predict-main { min-width: 0; }
+
+/* White panel surface (the architect will move this to the shared styles). */
+.predict .panel { background: var(--paper); border-radius: var(--r-m); min-width: 0; }
+
+.predict .empty {
+  margin: 0;
+  max-width: none;
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: .92rem;
+  background: var(--mist);
+  border-radius: var(--r-s);
+}
+.predict .note {
+  margin: 0;
+  max-width: none;
+  font-size: .84rem;
+  color: var(--ink-2);
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.predict .note svg { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--tide); }
+.predict .err-inline { margin: 0; max-width: none; color: var(--coral-text); font-size: .88rem; font-weight: 600; }
