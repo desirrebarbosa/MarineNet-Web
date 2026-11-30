@@ -1,5 +1,5 @@
 import { CLASSES } from './classes'
-import { classNamesFor, isAbortError, PredictError, predict } from './api'
+import { classNamesFor, DEFAULT_API_URL, isAbortError, PredictError, predict, resolveApiUrl } from './api'
 import type { PredictResponse } from './api'
 
 const OK: PredictResponse = {
@@ -107,5 +107,19 @@ describe('classNamesFor', () => {
     expect(classNamesFor({ classes: other })).toEqual(other)
     classNamesFor({ classes: other })
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('resolveApiUrl', () => {
+  it('uses the configured URL when it has text', () => {
+    expect(resolveApiUrl('https://api.example.org')).toBe('https://api.example.org')
+    expect(resolveApiUrl('  https://api.example.org  ')).toBe('https://api.example.org')
+  })
+
+  it('falls back to the local default when unset, empty or blank', () => {
+    expect(resolveApiUrl(undefined)).toBe(DEFAULT_API_URL)
+    expect(resolveApiUrl(null)).toBe(DEFAULT_API_URL)
+    expect(resolveApiUrl('')).toBe(DEFAULT_API_URL)
+    expect(resolveApiUrl('   ')).toBe(DEFAULT_API_URL)
   })
 })

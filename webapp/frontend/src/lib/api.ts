@@ -1,7 +1,15 @@
 // Client for the MarineNet backend (contract: docs/specs/02-api.md).
 import { CLASSES } from './classes'
 
-export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+export const DEFAULT_API_URL = 'http://localhost:8000'
+
+/** The backend URL to use: `raw` when it has text, else the local default (an unset CI variable arrives as ''). */
+export function resolveApiUrl(raw: string | undefined | null): string {
+  const trimmed = raw?.trim()
+  return trimmed || DEFAULT_API_URL
+}
+
+export const API_URL: string = resolveApiUrl(import.meta.env.VITE_API_URL)
 
 /** A request that gets no answer within this time is aborted. */
 export const REQUEST_TIMEOUT_MS = 30_000

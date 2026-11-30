@@ -5,8 +5,7 @@
 }
 .predict-main { min-width: 0; }
 
-/* White panel surface (the architect will move this to the shared styles). */
-.predict .panel { background: var(--paper); border-radius: var(--r-m); min-width: 0; }
+/* The white .panel surface comes from the shared styles (src/styles/components.css). */
 
 .predict .empty {
   margin: 0;
