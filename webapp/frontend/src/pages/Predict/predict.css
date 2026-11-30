@@ -3,6 +3,10 @@
 @media (min-width: 1080px) {
   .predict { grid-template-columns: 312px minmax(0, 1fr); gap: 28px; }
 }
+/* Wider screens: larger thumbnails in the photo picker beside a larger viewer. */
+@media (min-width: 1400px) {
+  .predict { grid-template-columns: 380px minmax(0, 1fr); gap: 36px; }
+}
 .predict-main { min-width: 0; }
 
 /* The white .panel surface comes from the shared styles (src/styles/components.css). */
