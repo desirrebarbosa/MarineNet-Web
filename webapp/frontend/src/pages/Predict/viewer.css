@@ -1,0 +1,103 @@
+/* Viewer: toolbar, dark monitor with panes, HUD, error state and controls. */
+.predict .viewer { padding: 0; overflow: hidden; }
+.predict .vbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.predict .monitor { background: var(--abyss); padding: 12px; }
+.predict .panes { display: grid; gap: 10px; }
+.predict .panes.c2 { grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) {
+  .predict .panes.c2 { grid-template-columns: 1fr; }
+}
+.predict .pane { position: relative; border-radius: 8px; overflow: hidden; background: #000; min-width: 0; }
+.predict .pane canvas { display: block; width: 100%; height: auto; max-width: 100%; }
+.predict .pane .tag {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  font-family: var(--mono);
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--abyss);
+  background: var(--glow);
+  padding: 2px 8px;
+  border-radius: 4px;
+  letter-spacing: .02em;
+}
+.predict .pane .tag.gt { background: #F4F1E6; }
+
+.predict .hud {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 10px 4px 0;
+  min-height: 2.2em;
+  font-family: var(--mono);
+  font-size: .78rem;
+  color: var(--abyss-ink-2);
+}
+.predict .hud b { color: var(--abyss-ink); font-weight: 500; }
+.predict .live { display: inline-flex; align-items: center; gap: 8px; color: var(--glow); }
+.predict .live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 0 0 rgba(69, 216, 229, .6);
+  animation: ping 1.15s var(--ease-out) infinite;
+}
+@keyframes ping {
+  0% { box-shadow: 0 0 0 0 rgba(69, 216, 229, .55); }
+  100% { box-shadow: 0 0 0 9px rgba(69, 216, 229, 0); }
+}
+
+/* empty and error panels that replace the panes */
+.predict .state {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  aspect-ratio: 4 / 3;
+  max-width: 100%;
+  color: var(--abyss-ink);
+  padding: 24px;
+  border-radius: 8px;
+  background: radial-gradient(120% 90% at 50% 0%, var(--abyss-2), var(--abyss));
+}
+@media (max-width: 640px) {
+  .predict .state { aspect-ratio: auto; min-height: 260px; }
+}
+.predict .state-inner { display: grid; gap: 12px; justify-items: center; }
+.predict .state p { color: var(--abyss-ink-2); margin: 0 auto; max-width: 42ch; }
+.predict .state .state-title { color: var(--abyss-ink); font-weight: 700; font-size: 1.05rem; }
+.predict .state .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.predict .state .btn-ghost { background: var(--abyss-2); color: var(--abyss-ink); }
+.predict .state .btn-ghost:hover { background: #16405C; color: #fff; }
+.predict .state .ic { width: 40px; height: 40px; color: var(--coral); }
+.predict .spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--abyss-rule);
+  border-top-color: var(--glow);
+  animation: spin .7s linear infinite;
+}
+.predict .state.in { animation: stateIn .35s var(--ease-out) both; }
+@keyframes stateIn { from { opacity: 0; transform: scale(.985); } }
+
+.predict .ctrls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px 28px;
+  padding: 14px 16px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .predict .live i { animation: ping 2s ease-out infinite !important; }
+}
