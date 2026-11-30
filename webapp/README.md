@@ -1,17 +1,19 @@
 # MarineNet web demo
 
-A rough demo with no styling. A FastAPI back end loads the final checkpoint once
-and runs detection and segmentation in one forward pass. A Vite + React page
-uploads a photo and shows the top-5 results.
+A FastAPI back end loads the final checkpoint once and runs detection and
+segmentation in one forward pass. `/predict` returns every detection as JSON
+and the class map as a PNG, and the front end draws the layers itself.
 
 ```
 webapp/
   backend/
     runtime.py             model loading, preprocessing, decoding (all from src/)
-    app.py                 FastAPI: POST /predict, GET /health
+    app.py                 FastAPI: create_app(runtime), POST /predict, GET /health
     check_consistency.py   /predict vs. src.engine.evaluate on the same images
     requirements.txt
-  frontend/                Vite + React, no CSS
+    requirements-dev.txt   pytest, httpx (tests need no torch)
+    tests/                 API tests with a fake runtime
+  frontend/                Vite + React + TypeScript
 ```
 
 ## Files the back end needs
@@ -52,6 +54,12 @@ cd webapp/backend
 DEVICE=cpu ../../.venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
+`app.py` exposes `create_app(runtime)`, which builds all routes, CORS and the
+upload limits around any object with `predict(bytes, suffix)`, `class_names`,
+`background_index`, `device` and `ckpt_path`. Importing `app.py` does not import
+torch. The real `MarineNetRuntime` is created only when `app.app` is first read,
+which is what `uvicorn app:app` does, so the command above is unchanged.
+
 On start-up the back end prints the checkpoint, the device, where the class
 names came from, and anything it turned off (gradient checkpointing, stochastic
 depth).
@@ -70,16 +78,79 @@ CUDA isn't available. Leave it on `cpu` while training jobs are using the GPU.
 | `CHECKPOINT` | `outputs/cp_triple_..._seed0/checkpoints/best.pth`, relative to the root or absolute |
 | `RUN_CONFIG` | `<run dir>/config_snapshot.json` |
 | `ANN_FILE` | the snapshot's val annotation file (only used for class names) |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` (comma-separated; methods GET and POST) |
+| `MAX_UPLOAD_MB` | `10` (larger uploads get 413) |
 
-### Try it with curl
+### API
+
+#### `POST /predict`
+
+Multipart form with one field, `file`: a JPG or PNG up to `MAX_UPLOAD_MB`.
 
 ```bash
 curl -F "file=@some_image.jpg" http://127.0.0.1:8000/predict
 ```
 
-Adding `?debug=true` also returns every decoded box at full precision and the
-class map in the network frame. `check_consistency.py` uses these.
+Response `200`:
+
+```json
+{
+  "image": {"width": 480, "height": 360},
+  "classes": ["machine", "shrimp", "..."],
+  "detections": [
+    {"label": 5, "class": "fish", "score": 0.912, "box": [12.3, 40.0, 210.7, 155.2]}
+  ],
+  "segmentation": {
+    "class_map_png": "<base64 PNG>",
+    "pixel_share": [{"label": 5, "class": "fish", "percent": 12.41}]
+  },
+  "timing_ms": {"forward": 41.2, "total": 63.8},
+  "model": {"checkpoint": "best.pth", "device": "cuda"}
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `image` | Size of the uploaded image in pixels. |
+| `classes` | The 20 class names. A class index is a position in this list. |
+| `detections` | Every decoded detection (after NMS with the checkpoint's `score_thr`, `nms_iou`, `max_dets`), sorted by score, highest first. `box` is `[x0, y0, x1, y1]` in original pixels, 1 decimal. `score` has 4 decimals. The client applies its own display threshold. |
+| `segmentation.class_map_png` | Base64 of an 8-bit single-channel PNG at the original image size. Each pixel is a class index `0..19`. Background and ignore pixels are both `255`. `null` when the segmentation head is off. |
+| `segmentation.pixel_share` | Classes with at least one pixel, as a percent of all pixels (2 decimals), largest first. Background is left out. Empty when the segmentation head is off. |
+| `timing_ms` | `forward` is the network only. `total` is the whole request. |
+| `model` | Checkpoint file name (never a path) and device. |
+
+Errors are `{"detail": "..."}`:
+
+| Status | When | Detail |
+|---|---|---|
+| 400 | The image cannot be decoded. | The decoder's message. |
+| 413 | The body is larger than `MAX_UPLOAD_MB`. | `The image is larger than 10 MB.` |
+| 415 | Neither the extension nor the content type is JPG or PNG. | `Upload a JPG or PNG image.` |
+
+At most `MAX_UPLOAD_MB` + 1 byte of the file is read. A request whose
+`Content-Length` already exceeds the limit is refused before the body is parsed.
+
+Adding `?debug=true` also returns a `debug` object: every decoded detection at
+full precision (`detections`, with `label`, `score`, `box`), `net_hw`, and the
+class map in the network frame (`class_map_net_png`). `check_consistency.py`
+uses it.
+
+#### `GET /health`
+
+```json
+{"ok": true, "device": "cuda", "checkpoint": "best.pth", "classes": ["...20 names"]}
+```
+
+### Tests
+
+The tests use a fake runtime, so they need no torch and no checkpoint. From the
+project root, in a fresh environment:
+
+```bash
+pip install fastapi uvicorn python-multipart numpy opencv-python-headless
+pip install -r webapp/backend/requirements-dev.txt
+pytest webapp/backend/tests
+```
 
 ## Front end
 
@@ -124,5 +195,5 @@ cd webapp/backend
   `max_dets`. Boxes are scaled by `orig / 640` and `orig / 480`, as
   `evaluate()` does. The class map is resized to the original size with
   nearest-neighbour interpolation.
-- **Overlay**: boxes with a score of at least 0.5 are drawn. Non-background
-  pixels are blended at 40% opacity, with one fixed color per class.
+- **Overlay**: the back end draws nothing. The front end draws boxes and the
+  class map from the raw outputs above.

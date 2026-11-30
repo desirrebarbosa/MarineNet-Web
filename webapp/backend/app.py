@@ -1,6 +1,12 @@
-"""FastAPI app: POST /predict -> top-5 detections, top-5 classes by area, overlay.
+"""FastAPI app: POST /predict returns raw detections and the class map.
 
     uvicorn app:app --port 8000        (from webapp/backend)
+
+`create_app(runtime)` builds the app around any object that offers
+`predict(bytes, suffix)`, `class_names`, `background_index`, `device` and
+`ckpt_path`. Importing this module does not import torch: the real
+`MarineNetRuntime` is only built when `app.app` is first read (which is what
+`uvicorn app:app` does).
 """
 import base64
 import os
@@ -9,108 +15,140 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from runtime import MarineNetRuntime
-
-BOX_MIN_SCORE = 0.5     # boxes drawn on the overlay
-SEG_ALPHA = 0.4         # segmentation blend opacity
-
-# one fixed BGR color per class index 0..19 (background is left unblended)
-PALETTE = [
-    (75, 25, 230), (75, 180, 60), (25, 225, 255), (200, 130, 0),
-    (48, 130, 245), (180, 30, 145), (240, 240, 70), (230, 50, 240),
-    (60, 245, 210), (212, 190, 250), (128, 128, 0), (255, 190, 220),
-    (40, 110, 170), (200, 250, 255), (0, 0, 128), (195, 255, 170),
-    (0, 128, 128), (180, 215, 255), (128, 0, 0), (128, 128, 128),
-]
-
-rt = MarineNetRuntime()          # loaded once, at start-up
-print(rt.describe(), flush=True)
-
-app = FastAPI(title="MarineNet demo")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=os.environ.get(
-        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","),
-    allow_methods=["*"], allow_headers=["*"])
+ALLOWED_SUFFIXES = (".jpg", ".jpeg", ".png")
+ALLOWED_TYPES = {"image/jpeg": ".jpg", "image/jpg": ".jpg", "image/png": ".png"}
+IGNORE_VALUE = 255          # written for background and ignore pixels
+# multipart framing adds a little on top of the file itself
+MULTIPART_SLACK = 64 * 1024
+DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
-def _overlay(bgr, sem, dets, names):
-    out = bgr.copy()
-    if sem is not None:
-        colors = np.array(PALETTE + [(0, 0, 0)] * 256, dtype=np.float32)
-        mask = sem < len(PALETTE)
-        blended = (1 - SEG_ALPHA) * bgr.astype(np.float32) \
-            + SEG_ALPHA * colors[sem]
-        out[mask] = blended[mask].clip(0, 255).astype(np.uint8)
-    h, w = bgr.shape[:2]
-    t = max(1, round(min(h, w) / 300))
-    fs = max(0.4, min(h, w) / 900)
-    for d in dets:
-        if d["score"] < BOX_MIN_SCORE:
-            continue
-        x0, y0, x1, y1 = (int(round(v)) for v in d["box"])
-        c = PALETTE[d["label"] % len(PALETTE)]
-        cv2.rectangle(out, (x0, y0), (x1, y1), c, t)
-        label = f"{names[d['label']]} {d['score']:.2f}"
-        (tw, th), base = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, fs, t)
-        ty = y0 if y0 - th - base >= 0 else y0 + th + base
-        cv2.rectangle(out, (x0, ty - th - base), (x0 + tw, ty), c, -1)
-        cv2.putText(out, label, (x0, ty - base), cv2.FONT_HERSHEY_SIMPLEX, fs,
-                    (0, 0, 0), t, cv2.LINE_AA)
-    ok, png = cv2.imencode(".png", out)
+def _b64_png(arr):
+    ok, png = cv2.imencode(".png", arr)
+    if not ok:                                      # pragma: no cover
+        raise RuntimeError("PNG encoding failed")
     return base64.b64encode(png.tobytes()).decode("ascii")
 
 
-@app.get("/health")
-def health():
-    return {"ok": True, "device": str(rt.device),
-            "checkpoint": str(rt.ckpt_path), "classes": rt.class_names}
+def create_app(runtime) -> FastAPI:
+    rt = runtime
+    max_mb = float(os.environ.get("MAX_UPLOAD_MB", "10"))
+    max_bytes = int(max_mb * 1024 * 1024)
+    too_big = f"The image is larger than {max_mb:g} MB."
 
+    app = FastAPI(title="MarineNet API")
 
-@app.post("/predict")
-def predict(file: UploadFile = File(...), debug: bool = False):
-    t0 = time.perf_counter()
-    suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in (".jpg", ".jpeg", ".png"):
-        raise HTTPException(400, "upload a .jpg, .jpeg or .png file")
-    data = file.file.read()
-    try:
-        r = rt.predict(data, suffix)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
+    # Added before CORS so the CORS layer wraps it and 413s carry CORS headers.
+    @app.middleware("http")
+    async def reject_huge_bodies(request: Request, call_next):
+        if request.method == "POST" and request.url.path == "/predict":
+            try:
+                declared = int(request.headers.get("content-length", ""))
+            except ValueError:
+                declared = None
+            if declared is not None and declared > max_bytes + MULTIPART_SLACK:
+                return JSONResponse({"detail": too_big}, status_code=413)
+        return await call_next(request)
 
-    names = rt.class_names
-    dets = r["detections"]                      # already sorted by score (NMS)
-    top5_det = [{"class": names[d["label"]], "score": round(d["score"], 3),
-                 "box": [round(v, 1) for v in d["box"]]} for d in dets[:5]]
+    origins = [o.strip() for o in
+               os.environ.get("CORS_ORIGINS", DEFAULT_CORS).split(",") if o.strip()]
+    app.add_middleware(CORSMiddleware, allow_origins=origins,
+                       allow_methods=["GET", "POST"], allow_headers=["*"])
 
-    top5_seg = []
-    if r["sem_orig"] is not None:
-        counts = np.bincount(r["sem_orig"].ravel(), minlength=256)
-        counts[rt.background_index:] = 0       # drop background (and ignore)
-        total = r["sem_orig"].size
-        for i in np.argsort(-counts)[:5]:
-            if counts[i] == 0:
-                break
-            top5_seg.append({"class": names[i],
-                             "pixel_share": round(100.0 * counts[i] / total, 2)})
+    @app.get("/health")
+    def health():
+        return {"ok": True, "device": str(rt.device),
+                "checkpoint": Path(str(rt.ckpt_path)).name,
+                "classes": list(rt.class_names)}
 
-    resp = {
-        "top5_detections": top5_det,
-        "top5_segmentation": top5_seg,
-        "overlay": _overlay(r["bgr"], r["sem_orig"], dets, names),
-        "image_size": {"height": r["orig_hw"][0], "width": r["orig_hw"][1]},
-        "timing_ms": {"forward": round(r["forward_ms"], 1),
-                      "total": round((time.perf_counter() - t0) * 1000, 1)},
-    }
-    if debug:   # full-precision outputs, used by check_consistency.py
-        ok, png = cv2.imencode(".png", r["sem_net"])
-        resp["debug"] = {
-            "detections": dets,
-            "net_hw": list(r["net_hw"]),
-            "class_map_net_png": base64.b64encode(png.tobytes()).decode("ascii"),
+    @app.post("/predict")
+    async def predict(file: UploadFile = File(...), debug: bool = False):
+        t0 = time.perf_counter()
+        suffix = Path(file.filename or "").suffix.lower()
+        ctype = (file.content_type or "").split(";")[0].strip().lower()
+        if suffix not in ALLOWED_SUFFIXES:
+            if ctype not in ALLOWED_TYPES:
+                raise HTTPException(415, "Upload a JPG or PNG image.")
+            suffix = ALLOWED_TYPES[ctype]
+
+        data = await file.read(max_bytes + 1)       # never more than limit + 1
+        if len(data) > max_bytes:
+            raise HTTPException(413, too_big)
+
+        try:
+            r = await run_in_threadpool(rt.predict, data, suffix)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+        names = list(rt.class_names)
+        dets = sorted(r["detections"], key=lambda d: -d["score"])
+        h0, w0 = r["orig_hw"]
+
+        segmentation = {"class_map_png": None, "pixel_share": []}
+        if r["sem_orig"] is not None:
+            sem = np.asarray(r["sem_orig"], dtype=np.uint8)
+            bg = rt.background_index
+            class_map = np.where(sem < bg, sem, IGNORE_VALUE).astype(np.uint8)
+            counts = np.bincount(class_map.ravel(), minlength=256)[:bg]
+            total = class_map.size
+            order = sorted((int(i) for i in np.nonzero(counts)[0]),
+                           key=lambda i: (-counts[i], i))
+            segmentation = {
+                "class_map_png": _b64_png(class_map),
+                "pixel_share": [
+                    {"label": i, "class": names[i],
+                     "percent": round(100.0 * float(counts[i]) / total, 2)}
+                    for i in order],
+            }
+
+        resp = {
+            "image": {"width": int(w0), "height": int(h0)},
+            "classes": names,
+            "detections": [
+                {"label": int(d["label"]), "class": names[d["label"]],
+                 "score": round(float(d["score"]), 4),
+                 "box": [round(float(v), 1) for v in d["box"]]}
+                for d in dets],
+            "segmentation": segmentation,
+            "timing_ms": {
+                "forward": round(float(r["forward_ms"]), 1),
+                "total": round((time.perf_counter() - t0) * 1000, 1)},
+            "model": {"checkpoint": Path(str(rt.ckpt_path)).name,
+                      "device": str(rt.device)},
         }
-    return resp
+        if debug:   # full-precision outputs, used by check_consistency.py
+            resp["debug"] = {
+                "detections": r["detections"],
+                "net_hw": list(r["net_hw"]),
+                "class_map_net_png": (_b64_png(r["sem_net"])
+                                      if r["sem_net"] is not None else None),
+            }
+        return resp
+
+    return app
+
+
+_app = None
+
+
+def _build() -> FastAPI:
+    """Load the real model (imports torch) and wrap it in the app."""
+    from runtime import MarineNetRuntime
+    runtime = MarineNetRuntime()
+    print(runtime.describe(), flush=True)
+    return create_app(runtime)
+
+
+def __getattr__(name):
+    # `uvicorn app:app` reads `app.app`; build it on first access only.
+    global _app
+    if name == "app":
+        if _app is None:
+            _app = _build()
+        return _app
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -1,0 +1,4 @@
+# Test-only extras. The tests do not need torch.
+# Also install: fastapi uvicorn python-multipart numpy opencv-python-headless
+pytest>=8.0
+httpx>=0.27
