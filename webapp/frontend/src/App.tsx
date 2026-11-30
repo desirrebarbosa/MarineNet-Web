@@ -30,7 +30,7 @@ export function App() {
   const route = useHashRoute()
   const Page = PAGES[route]
   return (
-    <>
+    <div className="app">
       <Header route={route} />
       <main>
         <Suspense fallback={<QuietFallback />}>
@@ -38,6 +38,6 @@ export function App() {
         </Suspense>
       </main>
       <Footer />
-    </>
+    </div>
   )
 }

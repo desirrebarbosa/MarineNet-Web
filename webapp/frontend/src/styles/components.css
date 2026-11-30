@@ -46,6 +46,9 @@
 footer { background: var(--mist); padding-block: 28px; color: var(--ink-2); font-size: .9rem; }
 footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 
+/* Shared white surface */
+.panel { background: var(--paper); border-radius: var(--r-m); min-width: 0; }
+
 /* Buttons */
 .btn {
   display: inline-flex;
