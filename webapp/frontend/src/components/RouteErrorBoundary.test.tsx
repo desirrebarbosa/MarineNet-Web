@@ -95,7 +95,6 @@ describe('route load errors', () => {
     expect(reload).toHaveBeenCalledTimes(1)
     first.unmount()
 
-    // Simulates the page after the reload: the flag is still set, so it must not reload again.
     render(<App pages={pagesWith({ about: failing })} reload={reload} />)
     await screen.findByRole('heading', { name: "This page didn't load" }, LAZY)
     expect(reload).toHaveBeenCalledTimes(1)

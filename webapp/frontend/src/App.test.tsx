@@ -8,7 +8,6 @@ function go(hash: string) {
   })
 }
 
-// The lazy page chunks can take a couple of seconds to load under jsdom.
 const LAZY = { timeout: 10000 }
 
 describe('App', () => {

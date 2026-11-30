@@ -24,7 +24,6 @@ The approved visual design is `design/marinenet-design.html`. Open it in a brows
 ```
 design/marinenet-design.html     approved design (reference only, not shipped)
 docs/specs/                      these specs
-docs/ORCHESTRATION.md            how the specs are built (agents, branches, PRs)
 webapp/backend/                  FastAPI: app.py, runtime.py, check_consistency.py, tests/
 webapp/frontend/                 Vite + React + TS site
   public/data/curated/           curated photos, GT class maps, manifest.json (spec 03)

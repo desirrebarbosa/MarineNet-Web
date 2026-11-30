@@ -1,10 +1,9 @@
-// Small, self-contained drawing code for the Home demo figure. Spec 05 owns the full renderer.
 import { BACKGROUND, CLASSES, CLASS_COLORS } from './classes'
 import { curatedUrl, type CuratedImage } from './curated'
 
-export const SCAN_MS = 1150 // one sweep of the scan line
-export const REVEAL_MS = 850 // results sweep in behind the line
-export const CYCLE_MS = 2800 // time each view is shown while cycling
+export const SCAN_MS = 1150
+export const REVEAL_MS = 850
+export const CYCLE_MS = 2800
 
 export type DemoView = 'combined' | 'det' | 'seg'
 export const DEMO_VIEWS: readonly DemoView[] = ['combined', 'det', 'seg']
@@ -17,9 +16,7 @@ export const VIEW_DESCRIPTIONS: Record<DemoView, string> = {
 }
 
 export interface DemoBox {
-  /** 0-based class index */
   label: number
-  /** [x0, y0, x1, y1] in original image pixels */
   box: [number, number, number, number]
 }
 
@@ -28,7 +25,6 @@ export interface DemoScene {
   image: CanvasImageSource
   width: number
   height: number
-  /** width * height class indices, BACKGROUND (255) where nothing is labelled */
   classMap: Uint8Array
   boxes: DemoBox[]
 }
@@ -36,14 +32,10 @@ export interface DemoScene {
 export interface DrawOptions {
   masks: boolean
   boxes: boolean
-  /** mask opacity, 0..1 */
   alpha: number
-  /** dim the photo under the masks */
   dimImage?: boolean
   phase?: 'loading' | 'reveal' | 'done'
-  /** scan position for 'loading', 0..1 */
   scan?: number
-  /** reveal progress for 'reveal', 0..1 */
   reveal?: number
 }
 
@@ -56,7 +48,6 @@ const CLASS_RGB: [number, number, number][] = CLASS_COLORS.map((hex) => [
 export const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v))
 export const easeOut = (t: number): number => 1 - Math.pow(1 - t, 3)
 
-/** The options each view is drawn with. */
 export function viewOptions(view: DemoView): DrawOptions {
   return {
     masks: view !== 'det',
@@ -66,17 +57,14 @@ export function viewOptions(view: DemoView): DrawOptions {
   }
 }
 
-/** The view after `view` in the Both, Boxes, Masks cycle. */
 export function nextView(view: DemoView): DemoView {
   return DEMO_VIEWS[(DEMO_VIEWS.indexOf(view) + 1) % DEMO_VIEWS.length]
 }
 
-/** The accessible name of the canvas for one view. */
 export function viewLabel(id: string, view: DemoView): string {
   return `Sample ${id} showing ${VIEW_DESCRIPTIONS[view]}`
 }
 
-/** Class map from decoded PNG pixels: the red channel of each RGBA pixel. */
 export function decodeClassMap(img: { data: ArrayLike<number>; width: number; height: number }): Uint8Array {
   const n = img.width * img.height
   const map = new Uint8Array(n)
@@ -84,20 +72,14 @@ export function decodeClassMap(img: { data: ArrayLike<number>; width: number; he
   return map
 }
 
-/**
- * How far a box has been traced while the reveal line passes (0..1).
- * `edgeY` is the line position in the same units as the box; the trace starts when the line reaches the top edge.
- */
 export function boxTraceFraction(edgeY: number, y0: number, y1: number): number {
   return clamp((edgeY - y0) / Math.max(60, (y1 - y0) * 0.9))
 }
 
-/** Position of the reveal line (canvas pixels from the top) for reveal progress 0..1. */
 export function revealEdge(progress: number, height: number): number {
   return easeOut(clamp(progress)) * height
 }
 
-/** Corner points of a box outline traced clockwise from the top-left, p in 0..1 of the perimeter. */
 export function tracePoints(x0: number, y0: number, x1: number, y1: number, p: number): [number, number][] {
   const w = x1 - x0
   const h = y1 - y0
@@ -125,7 +107,6 @@ export function tracePoints(x0: number, y0: number, x1: number, y1: number, p: n
   return pts
 }
 
-/** RGBA pixels for the masks: class colour at `alpha`, slightly stronger on region edges. */
 export function maskPixels(map: Uint8Array, w: number, h: number, alpha: number): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(w * h * 4)
   const a = Math.round(alpha * 255)
@@ -167,7 +148,6 @@ function newCanvas(w: number, h: number): HTMLCanvasElement {
   return c
 }
 
-/** Load the photo and decode its GT class map (drawn to an offscreen canvas, red channel read). */
 export async function loadDemoScene(entry: CuratedImage): Promise<DemoScene> {
   const [image, mapImage] = await Promise.all([
     loadImage(curatedUrl(entry.file)),
@@ -226,12 +206,10 @@ function strokeTrace(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: 
   ctx.stroke()
 }
 
-/** Canvas pixels per image pixel: 2x for sharpness, capped so a large photo stays under 1440px wide. */
 export function demoScale(width: number): number {
   return Math.min(2, 1440 / width)
 }
 
-/** Draw one frame of the demo: photo, masks, boxes with labels, scan band and reveal. */
 export function drawDemo(canvas: HTMLCanvasElement, scene: DemoScene, o: DrawOptions): void {
   const S = demoScale(scene.width)
   const W = Math.round(scene.width * S)

@@ -37,14 +37,12 @@ export default function Predict() {
     setHotClass(null)
     setHotDet(null)
   }
-  // A new result (including a retry) starts with no isolated class and nothing hovered.
   useEffect(() => {
     setIsolated(null)
     setHotClass(null)
     setHotDet(null)
   }, [state.result])
 
-  // Opening Predict runs the first curated photo, unless the person has already moved to Upload.
   const sourceRef = useRef<Source>('curated')
   useEffect(() => {
     sourceRef.current = source
@@ -110,7 +108,6 @@ export default function Predict() {
     [start, cancel],
   )
 
-  // Paste works anywhere on the page.
   const takeFileRef = useRef(takeFile)
   useEffect(() => {
     takeFileRef.current = takeFile

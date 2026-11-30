@@ -1,13 +1,3 @@
-"""FastAPI app: POST /predict returns raw detections and the class map.
-
-    uvicorn app:app --port 8000        (from webapp/backend)
-
-`create_app(runtime)` builds the app around any object that offers
-`predict(bytes, suffix)`, `class_names`, `background_index`, `device` and
-`ckpt_path`. Importing this module does not import torch: the real
-`MarineNetRuntime` is only built when `app.app` is first read (which is what
-`uvicorn app:app` does).
-"""
 import base64
 import os
 import time
@@ -22,15 +12,14 @@ from fastapi.responses import JSONResponse
 
 ALLOWED_SUFFIXES = (".jpg", ".jpeg", ".png")
 ALLOWED_TYPES = {"image/jpeg": ".jpg", "image/jpg": ".jpg", "image/png": ".png"}
-IGNORE_VALUE = 255          # written for background and ignore pixels
-# multipart framing adds a little on top of the file itself
+IGNORE_VALUE = 255
 MULTIPART_SLACK = 64 * 1024
 DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
 def _b64_png(arr):
     ok, png = cv2.imencode(".png", arr)
-    if not ok:                                      # pragma: no cover
+    if not ok:
         raise RuntimeError("PNG encoding failed")
     return base64.b64encode(png.tobytes()).decode("ascii")
 
@@ -43,7 +32,6 @@ def create_app(runtime) -> FastAPI:
 
     app = FastAPI(title="MarineNet API")
 
-    # Added before CORS so the CORS layer wraps it and 413s carry CORS headers.
     @app.middleware("http")
     async def reject_huge_bodies(request: Request, call_next):
         if request.method == "POST" and request.url.path == "/predict":
@@ -76,7 +64,7 @@ def create_app(runtime) -> FastAPI:
                 raise HTTPException(415, "Upload a JPG or PNG image.")
             suffix = ALLOWED_TYPES[ctype]
 
-        data = await file.read(max_bytes + 1)       # never more than limit + 1
+        data = await file.read(max_bytes + 1)
         if len(data) > max_bytes:
             raise HTTPException(413, too_big)
 
@@ -121,7 +109,7 @@ def create_app(runtime) -> FastAPI:
             "model": {"checkpoint": Path(str(rt.ckpt_path)).name,
                       "device": str(rt.device)},
         }
-        if debug:   # full-precision outputs, used by check_consistency.py
+        if debug:
             resp["debug"] = {
                 "detections": r["detections"],
                 "net_hw": list(r["net_hw"]),
@@ -137,7 +125,6 @@ _app = None
 
 
 def _build() -> FastAPI:
-    """Load the real model (imports torch) and wrap it in the app."""
     from runtime import MarineNetRuntime
     runtime = MarineNetRuntime()
     print(runtime.describe(), flush=True)
@@ -145,7 +132,6 @@ def _build() -> FastAPI:
 
 
 def __getattr__(name):
-    # `uvicorn app:app` reads `app.app`; build it on first access only.
     global _app
     if name == "app":
         if _app is None:

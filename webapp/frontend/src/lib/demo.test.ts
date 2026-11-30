@@ -28,7 +28,7 @@ describe('boxTraceFraction', () => {
 
   it('grows with the line, over 90% of the box height (at least 60px)', () => {
     expect(boxTraceFraction(145, 100, 200)).toBeCloseTo(0.5)
-    expect(boxTraceFraction(130, 100, 110)).toBeCloseTo(0.5) // short box uses the 60px floor
+    expect(boxTraceFraction(130, 100, 110)).toBeCloseTo(0.5)
   })
 })
 
@@ -44,12 +44,10 @@ describe('revealEdge', () => {
 describe('tracePoints', () => {
   it('starts at the top-left and covers the right fraction of the perimeter', () => {
     expect(tracePoints(0, 0, 10, 20, 0)).toEqual([[0, 0]])
-    // perimeter 60, p = 1/6 -> 10px along the top edge
     expect(tracePoints(0, 0, 10, 20, 1 / 6)).toEqual([
       [0, 0],
       [10, 0],
     ])
-    // p = 0.5 -> 30px: across the top (10) and down the right side (20)
     const half = tracePoints(0, 0, 10, 20, 0.5)
     expect(half[half.length - 1][0]).toBeCloseTo(10)
     expect(half[half.length - 1][1]).toBeCloseTo(20)

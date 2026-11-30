@@ -1,6 +1,3 @@
-// One prediction run at a time: request lifecycle plus the scan / reveal clock.
-// React state only changes on phase changes. The frame clock lives in a ref and is read by the canvas
-// code, so animating never re-renders the page.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { classNamesFor, isAbortError, PredictError, predict } from '../../lib/api'
 import type { PredictResponse } from '../../lib/api'
@@ -22,11 +19,8 @@ export interface GroundTruth {
 }
 
 export interface Photo {
-  /** curated id, or the upload's name without extension */
   id: string
-  /** shown in the HUD and in messages */
   name: string
-  /** 0 until known (uploads, before the photo has decoded) */
   width: number
   height: number
   image: HTMLImageElement | null
@@ -37,7 +31,6 @@ export interface RunResult {
   response: PredictResponse
   map: Uint8Array | null
   names: readonly string[]
-  /** response.detections as drawable boxes, same order */
   boxes: RenderBox[]
 }
 
@@ -47,29 +40,22 @@ export interface RunState {
   photo: Photo | null
   result: RunResult | null
   error: PredictError | null
-  /** set when the server refused the file (too large, wrong type); shown under the drop zone */
   rejection: string | null
 }
 
-/** Mutable frame clock, read by the canvas drawing. */
 export interface Clock {
   phase: 'idle' | 'loading' | 'reveal' | 'done'
-  /** loading: sweep position 0..1 */
   scan: number
-  /** reveal: progress 0..1 */
   r: number
-  /** ms since the run started; frozen when the reveal starts */
   elapsedMs: number
 }
 
 export interface RunApi {
   state: RunState
   clockRef: { readonly current: Clock }
-  /** called after every clock update; returns an unsubscribe function */
   subscribe: (fn: () => void) => () => void
   start: (request: RunRequest) => void
   retry: () => void
-  /** abort the current run and go back to idle */
   cancel: () => void
 }
 
@@ -118,7 +104,6 @@ export function useRun(): RunApi {
     }
   }, [])
 
-  /** Invalidate the current run: late responses are ignored, the request is aborted, the loop stops. */
   const invalidate = useCallback(() => {
     tokenRef.current++
     abortRef.current?.abort()
@@ -176,7 +161,6 @@ export function useRun(): RunApi {
           const elapsed = Math.max(0, now - t0)
           clock.elapsedMs = elapsed
           clock.scan = (elapsed % SCAN_MS) / SCAN_MS
-          // let the current sweep finish before the reveal so the motion never jumps
           if (pending && atSweepBoundary(elapsed)) {
             const result = pending
             clock.phase = 'reveal'
@@ -211,7 +195,6 @@ export function useRun(): RunApi {
                 ...(photo.width ? {} : { width: image.naturalWidth, height: image.naturalHeight }),
               }),
             () => {
-              /* the server will report an undecodable photo */
             },
           )
           if (curated) void loadGroundTruth(curated).then((gt) => patchPhoto({ gt }))

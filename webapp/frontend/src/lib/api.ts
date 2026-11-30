@@ -1,9 +1,7 @@
-// Client for the MarineNet backend (contract: docs/specs/02-api.md).
 import { CLASSES } from './classes'
 
 export const DEFAULT_API_URL = 'http://localhost:8000'
 
-/** The backend URL to use: `raw` when it has text, else the local default (an unset CI variable arrives as ''). */
 export function resolveApiUrl(raw: string | undefined | null): string {
   const trimmed = raw?.trim()
   return trimmed || DEFAULT_API_URL
@@ -11,32 +9,26 @@ export function resolveApiUrl(raw: string | undefined | null): string {
 
 export const API_URL: string = resolveApiUrl(import.meta.env.VITE_API_URL)
 
-/** A request that gets no answer within this time is aborted. */
 export const REQUEST_TIMEOUT_MS = 30_000
 
 export interface Detection {
-  /** 0-based class index into `classes` */
   label: number
   class: string
   score: number
-  /** [x0, y0, x1, y1] in original image pixels */
   box: [number, number, number, number]
 }
 
 export interface PixelShare {
   label: number
   class: string
-  /** percent of all pixels, 2 decimals */
   percent: number
 }
 
 export interface PredictResponse {
   image: { width: number; height: number }
   classes: string[]
-  /** every decoded detection, sorted by score descending */
   detections: Detection[]
   segmentation: {
-    /** base64 of an 8-bit single-channel PNG at the original size; 0..19 = class, 255 = everything else. null when the seg head is off. */
     class_map_png: string | null
     pixel_share: PixelShare[]
   }
@@ -48,7 +40,6 @@ export type PredictErrorKind = 'network' | 'timeout' | 'too-large' | 'bad-type' 
 
 export class PredictError extends Error {
   readonly kind: PredictErrorKind
-  /** the server's `detail`, when it sent one */
   readonly detail?: string
   readonly status?: number
 
@@ -67,7 +58,6 @@ export function isAbortError(err: unknown): boolean {
 
 let warnedClasses = false
 
-/** Class names to show: the server's when they differ from the site's list, which is logged once. */
 export function classNamesFor(response: Pick<PredictResponse, 'classes'>): readonly string[] {
   const same =
     response.classes.length === CLASSES.length && response.classes.every((name, i) => name === CLASSES[i])
@@ -87,10 +77,6 @@ function detailOf(body: unknown): string | undefined {
   return JSON.stringify(d)
 }
 
-/**
- * POST the photo to /predict. Aborts after 30 s (kind 'timeout'). If the caller's signal aborts, the
- * promise rejects with an AbortError (see isAbortError) and nothing else happens.
- */
 export async function predict(file: Blob, filename: string, signal: AbortSignal): Promise<PredictResponse> {
   const controller = new AbortController()
   let timedOut = false

@@ -1,11 +1,3 @@
-# Deploys the frontend to GitHub Pages on every push to main.
-#
-# One-time setup:
-#   1. Settings -> Pages -> Source: GitHub Actions.
-#   2. Settings -> Secrets and variables -> Actions -> Variables ->
-#      add MARINENET_API_URL (the HTTPS URL of the backend, no trailing slash).
-#      It is a variable, not a secret, because the URL ships in the bundle.
-# Re-run this workflow after changing the variable.
 name: Deploy to GitHub Pages
 
 on:

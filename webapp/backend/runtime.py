@@ -1,20 +1,3 @@
-"""MarineNet inference runtime for the web demo.
-
-Everything model-related is imported from the project's own `src/` package:
-the network is rebuilt the way `src.main.cmd_evaluate` rebuilds it, images go
-through `src.data.coco_dataset.CocoDetSegDataset` in validation mode, and the
-outputs are decoded with `src.models.decode` -- the same functions
-`src.engine.evaluate.evaluate` calls. Nothing here re-implements them.
-
-Environment variables (all optional):
-    MARINENET_ROOT  project root that contains src/ (default: repo root)
-    CHECKPOINT      path to best.pth, relative to MARINENET_ROOT or absolute
-    RUN_CONFIG      the run's config_snapshot.json (default: next to the
-                    checkpoint's run dir)
-    ANN_FILE        a COCO annotation file to take class names from (default:
-                    the run's val annotation file from the snapshot)
-    DEVICE          cpu (default) or cuda
-"""
 import contextlib
 import io
 import json
@@ -36,10 +19,10 @@ DEFAULT_CKPT = ("outputs/cp_triple_rgb_grayworld_redcomp_vitrgb_thirdstart_"
 
 sys.path.insert(0, str(ROOT))
 try:
-    from src.config import JODD_CLASSES, Config                     # noqa: E402
-    from src.data.coco_dataset import CocoDetSegDataset             # noqa: E402
-    from src.models import build_model                              # noqa: E402
-    from src.models.decode import decode_detections, decode_semantic  # noqa: E402
+    from src.config import JODD_CLASSES, Config
+    from src.data.coco_dataset import CocoDetSegDataset
+    from src.models import build_model
+    from src.models.decode import decode_detections, decode_semantic
 except ImportError as e:
     raise SystemExit(
         f"Could not import the MarineNet code from {ROOT / 'src'} ({e}).\n"
@@ -61,12 +44,6 @@ def _device() -> torch.device:
 
 
 def _no_train_only_features(cfg_dict: dict) -> list:
-    """Turn off gradient checkpointing and stochastic depth in the config.
-
-    Neither changes the parameter layout, so loading weights is unaffected.
-    Field names are matched loosely because newer versions of the code may
-    name them differently. Returns what was changed, for the start-up log.
-    """
     changed = []
     for k, v in list(cfg_dict.items()):
         kl = k.lower()
@@ -81,7 +58,6 @@ def _no_train_only_features(cfg_dict: dict) -> list:
 
 
 def _disable_module_flags(model: torch.nn.Module) -> list:
-    """Same as above, for flags that live on modules (e.g. timm/DINOv2)."""
     changed = []
     for name, m in model.named_modules():
         for attr in ("grad_checkpointing", "use_checkpoint",
@@ -97,7 +73,6 @@ def _disable_module_flags(model: torch.nn.Module) -> list:
 
 
 class MarineNetRuntime:
-    """Loads the model once; `predict(bytes)` runs one forward pass."""
 
     def __init__(self):
         self.device = _device()
@@ -112,8 +87,6 @@ class MarineNetRuntime:
         self.snapshot = (json.loads(snap_path.read_text(encoding="utf-8"))
                          if snap_path.is_file() else {})
 
-        # -- rebuild the network the way src.main.cmd_evaluate does --------
-        # torch.load only opens the file for reading; best.pth is not touched.
         ck = torch.load(str(self.ckpt_path), map_location="cpu",
                         weights_only=False)
         if isinstance(ck.get("cfg"), dict):
@@ -139,7 +112,6 @@ class MarineNetRuntime:
         self.cfg_src = cfg_src
         del ck
 
-        # -- class names, in annotation-file order (sorted category id) -----
         self.categories, self.names_src = self._load_categories()
         self.class_names = [c["name"] for c in self.categories]
         assert len(self.class_names) == self.cfg.num_classes, \
@@ -177,16 +149,7 @@ class MarineNetRuntime:
             f"max_dets={self.cfg.max_dets}",
         ])
 
-    # ------------------------------------------------------------------
     def preprocess(self, image_bytes: bytes, suffix: str):
-        """Run the upload through the validation dataset pipeline.
-
-        The resize/normalise steps live inside `CocoDetSegDataset.__getitem__`,
-        so the image is written to a temp folder with a one-image COCO file and
-        read back through the dataset with train=False. That is the exact code
-        a validation image goes through (cv2.imread, BGR->RGB, resize to
-        640x480, /255), including any change made to it later.
-        """
         arr = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
         if arr is None:
             raise ValueError("could not decode the image (JPG or PNG expected)")
@@ -197,8 +160,6 @@ class MarineNetRuntime:
             coco = {
                 "images": [{"id": 1, "file_name": fname,
                             "width": w0, "height": h0}],
-                # the dataset skips images without annotations; this dummy box
-                # is never used for inference
                 "annotations": [{"id": 1, "image_id": 1,
                                  "category_id": self.categories[0]["id"],
                                  "bbox": [0, 0, 2, 2], "area": 4,
@@ -232,7 +193,6 @@ class MarineNetRuntime:
             sem = decode_semantic(out, (H, W), self.cfg)[0] \
                 if self.cfg.seg_head_active else None
 
-        # back to original pixels, scaled exactly like evaluate() does
         sx, sy = w0 / W, h0 / H
         detections = []
         if dets is not None:

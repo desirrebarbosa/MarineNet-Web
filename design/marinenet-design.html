@@ -1,12 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MarineNet Web Design</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&display=swap">
 <style>
-/* Layout: a light seawater page with one dark "ROV monitor" surface where the footage lives; tools left, monitor centre, readouts below. */
 :root {
   --ink: #0C2233;
   --ink-2: #4A6072;
@@ -60,7 +58,6 @@ html { scrollbar-color: #A9BEC6 var(--page); }
 .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 @media (min-width: 720px) { .wrap { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); } }
 
-/* header */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: rgba(242, 246, 247, .92); }
 .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: rgba(242, 246, 247, .88); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; }
@@ -75,7 +72,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 main { padding-block: 0 96px; }
 section.view[hidden] { display: none !important; }
 
-/* buttons */
 .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 24px; corner-shape: squircle; padding: 11px 20px; font-weight: 700; text-decoration: none; transition: background-color .15s ease, transform .12s var(--ease-out), border-color .15s ease; }
 .btn:active { transform: scale(.97); }
 .btn-primary { background: var(--tide); color: var(--on-tide); }
@@ -85,7 +81,6 @@ section.view[hidden] { display: none !important; }
 .btn-s { padding: 7px 14px; font-size: .88rem; }
 .btn svg { width: 18px; height: 18px; flex: none; }
 
-/* ---------- HOME ---------- */
 .hero { display: grid; gap: 40px; padding-block: 56px 40px; align-items: center; }
 @media (min-width: 980px) { .hero { grid-template-columns: 1fr 1.08fr; padding-block: 72px 56px; } }
 .hero h1 span { color: var(--tide); }
@@ -111,7 +106,6 @@ section.view[hidden] { display: none !important; }
 .fig .k { color: var(--ink-2); font-weight: 600; }
 .pending { display: inline-block; font-size: .76rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--coral-text); background: var(--coral-soft); padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
 
-/* ---------- PREDICT ---------- */
 .page-head { padding-block: 40px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 32px; }
 .page-head p { color: var(--ink-2); margin-top: 8px; }
 .predict { display: grid; gap: 20px; align-items: start; }
@@ -207,7 +201,6 @@ input[type="range"]:disabled { opacity: .45; cursor: not-allowed; }
 .dl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 14px; margin-top: 12px; }
 .dl .small { color: var(--ink-2); }
 
-/* ---------- PERFORMANCE ---------- */
 .perf-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .metric { padding: 22px; display: grid; gap: 4px; }
 .metric .v { font-family: var(--mono); font-size: clamp(2.4rem, 6vw, 3.4rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
@@ -226,7 +219,6 @@ tbody tr:nth-child(even) td { background: var(--page); }
 .defs dt { font-weight: 700; }
 .defs dd { margin: 4px 0 0; color: var(--ink-2); }
 
-/* ---------- ABOUT ---------- */
 .prose { max-width: 760px; }
 .prose h2 { margin-top: 48px; }
 .abstract { font-size: 1.12rem; line-height: 1.65; }
@@ -242,7 +234,6 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
 .design-note .wrap { padding-block: 8px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
 .design-note b { color: var(--glow); font-weight: 700; }
 
-/* loading motion: the run is shown on the canvas (scan sweep, then a reveal); these cover the panels around it */
 .sk { height: 38px; border-radius: 8px; background: linear-gradient(90deg, var(--mist) 0%, var(--page) 45%, var(--mist) 90%); background-size: 220% 100%; animation: shimmer 1.3s linear infinite; animation-delay: calc(var(--i, 0) * -120ms); margin-block: 3px; }
 @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -100% 0; } }
 .rows li.in { animation: rowIn .42s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
@@ -286,7 +277,6 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
 </header>
 
 <main>
-<!-- HOME -->
 <section class="view" id="v-home" data-view="home">
   <div class="wrap">
     <div class="hero">
@@ -328,7 +318,6 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
   </div>
 </section>
 
-<!-- PREDICT -->
 <section class="view" id="v-predict" data-view="predict" hidden>
   <div class="wrap">
     <div class="page-head">
@@ -409,7 +398,6 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
   </div>
 </section>
 
-<!-- PERFORMANCE -->
 <section class="view" id="v-performance" data-view="performance" hidden>
   <div class="wrap">
     <div class="page-head">
@@ -440,7 +428,6 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
   </div>
 </section>
 
-<!-- ABOUT -->
 <section class="view" id="v-about" data-view="about" hidden>
   <div class="wrap">
     <div class="prose">
@@ -475,12 +462,11 @@ const COLORS = ['#B8C4CC','#FF8A7A','#FF6B4A','#FFB067','#F5D76E','#7FE3F0','#6F
 const RGB = COLORS.map(h => [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16)));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);
-const SCAN_MS = 1150;     // one sweep of the scan line while the model runs
-const REVEAL_MS = 850;    // results sweep in behind the last pass
+const SCAN_MS = 1150;
+const REVEAL_MS = 850;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
-/* ---------- data prep ---------- */
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 function readMap(img, w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -502,7 +488,6 @@ async function prep(s) {
   s.ready = true; return s;
 }
 
-/* ---------- renderer ---------- */
 const maskCache = new Map();
 function maskCanvas(map, w, h, alpha, only) {
   if (!map.__id) map.__id = Math.random().toString(36).slice(2);
@@ -534,7 +519,6 @@ function scanBand(x, W, H, y, strength) {
   x.shadowBlur = 0;
 }
 function strokeTrace(x, x0, y0, x1, y1, p) {
-  // trace the box perimeter clockwise from the top-left corner, p in 0..1
   const w = x1 - x0, h = y1 - y0, per = 2 * (w + h);
   let left = per * p;
   x.beginPath(); x.moveTo(x0, y0);
@@ -549,7 +533,6 @@ function strokeTrace(x, x0, y0, x1, y1, p) {
   }
   x.stroke();
 }
-/* o.phase: 'loading' (scan sweeping, no results), 'reveal' (o.r 0..1 sweeps results in), or 'done' */
 function draw(cv, s, o) {
   const S = 2, W = s.w * S, H = s.h * S;
   if (cv.width !== W) { cv.width = W; cv.height = H; }
@@ -607,7 +590,6 @@ function draw(cv, s, o) {
   if (phase === 'reveal') scanBand(x, W, H, edgeY, 1 - o.r * 0.6);
 }
 
-/* ---------- HOME demo: one scan-and-reveal on load, then it cycles views ---------- */
 const demo = { mode: 'combined', timer: null, s: null, canvases: {} };
 async function initDemo() {
   const pick = SAMPLES.slice().sort((a, b) => new Set(b.gt.map(x => x.c)).size - new Set(a.gt.map(x => x.c)).size || b.pred.length - a.pred.length)[0];
@@ -642,9 +624,7 @@ function setDemo(m) {
 }
 document.querySelectorAll('.demo-modes button').forEach(b => b.addEventListener('click', () => { clearInterval(demo.timer); setDemo(b.dataset.m); }));
 
-/* ---------- PREDICT ---------- */
 const st = { src: 'curated', idx: 0, mode: 'combined', cmp: false, thr: .5, op: .45, only: null, hotDet: null, hotCls: null, upload: null, started: false };
-// one inference run: the curated photo (or upload) is sent to the model; phase drives the canvas and the result panels
 const run = { token: 0, phase: 'idle', t0: 0, tr: 0, latency: 0, s: null };
 
 function buildThumbs() {
@@ -698,7 +678,6 @@ async function startRun(s) {
   const tick = now => {
     if (token !== run.token) return;
     if (run.phase === 'loading' && now - run.t0 >= run.latency) {
-      // let the current sweep finish before the reveal so the motion never jumps
       const into = (now - run.t0) % SCAN_MS;
       if (into > SCAN_MS * 0.9 || into < 40) { run.phase = 'reveal'; run.tr = now; }
     }
@@ -842,7 +821,6 @@ document.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', 
   $('#dlNote').textContent = b.dataset.dl === 'png' ? 'In the app this saves the current view as a PNG.' : 'In the app this saves boxes, scores and pixel shares as JSON.';
 }));
 
-/* upload: the photo is scanned while the request is out; this preview has no server, so it ends in the error state */
 function takeFile(f) {
   const err = $('#upErr'); err.hidden = true;
   if (!f) return;
@@ -883,7 +861,6 @@ window.addEventListener('paste', e => {
   if (f) { setSrc('upload'); takeFile(f); }
 });
 
-/* ---------- routing ---------- */
 const VIEWS = ['home', 'predict', 'performance', 'about'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';

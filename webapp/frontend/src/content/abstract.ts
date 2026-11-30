@@ -1,7 +1,3 @@
-/**
- * The manuscript abstract shown on the About page.
- * To publish the real text: replace `paragraphs` and set `isPlaceholder` to false.
- */
 export const ABSTRACT: { paragraphs: string[]; isPlaceholder: boolean } = {
   isPlaceholder: true,
   paragraphs: [

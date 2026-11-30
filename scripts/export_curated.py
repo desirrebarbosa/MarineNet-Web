@@ -1,14 +1,3 @@
-#!/usr/bin/env python
-"""Export a small curated set of JODD-Seg test photos with ground truth for the site.
-
-Usage:
-    python scripts/export_curated.py --root ../MarineNet/MarineNet [--count 20] [--seed 7]
-        [--ids ID ...] [--out webapp/frontend/public/data/curated]
-
-Writes <id>.jpg, <id>_gt.png (class index 0..19, background 255) and manifest.json.
-Predictions are not exported: the site always runs the model live.
-Depends only on numpy, opencv-python and pycocotools.
-"""
 from __future__ import annotations
 
 import argparse
@@ -25,22 +14,20 @@ import numpy as np
 from pycocotools import mask as mask_utils
 
 BACKGROUND = 255
-MACHINE_ID = 1  # category id of "machine"
-SMALL_FRAC = 0.005  # an annotation under 0.5 % of the image area counts as hard
-MANY_ANNS = 6  # an image with at least this many annotations counts as hard
+MACHINE_ID = 1
+SMALL_FRAC = 0.005
+MANY_ANNS = 6
 MIN_HARD = 3
 JPEG_QUALITY = 92
 
 
 def lit(value):
-    """Numeric/segmentation fields may be strings holding Python literals."""
     if isinstance(value, str):
         return ast.literal_eval(value)
     return value
 
 
 def decode_mask(seg, height: int, width: int) -> np.ndarray | None:
-    """Return a uint8 {0,1} mask of shape (height, width), or None if empty/unusable."""
     seg = lit(seg)
     if not seg:
         return None
@@ -52,12 +39,12 @@ def decode_mask(seg, height: int, width: int) -> np.ndarray | None:
             rle = {"size": [mh, mw], "counts": counts.encode("ascii")}
         elif isinstance(counts, (bytes, bytearray)):
             rle = {"size": [mh, mw], "counts": bytes(counts)}
-        else:  # uncompressed list of run lengths
+        else:
             rle = mask_utils.frPyObjects({"size": [mh, mw], "counts": list(counts)}, mh, mw)
         m = mask_utils.decode(rle)
         if m.ndim == 3:
             m = m.max(axis=2)
-    else:  # polygon list(s) in image coordinates
+    else:
         polys = [p for p in seg if len(p) >= 6]
         if not polys:
             return None
@@ -77,7 +64,6 @@ def load_annotations(ann_path: Path):
     per_image: dict[int, list[dict]] = defaultdict(list)
     for a in data["annotations"]:
         bbox = [float(v) for v in lit(a["bbox"])]
-        # some source rows are degenerate (empty segmentation, area 0, whole-image box); skip them
         if not lit(a["segmentation"]) and float(lit(a["area"] or 0)) <= 0:
             continue
         per_image[int(a["image_id"])].append(
@@ -105,7 +91,7 @@ def is_hard(info: dict, anns: list[dict]) -> bool:
 def select(images, per_image, count: int, seed: int) -> list[int]:
     rng = random.Random(seed)
     ids = sorted(i for i in per_image if i in images)
-    rng.shuffle(ids)  # seeded tie-break; the sorts below are stable
+    rng.shuffle(ids)
     present = {a["cat"] for i in ids for a in per_image[i]} - {MACHINE_ID}
 
     def classes_of(i: int) -> set[int]:
@@ -114,7 +100,6 @@ def select(images, per_image, count: int, seed: int) -> list[int]:
     chosen: list[int] = []
     covered: set[int] = set()
 
-    # 1. greedy class cover, preferring 2-6 annotations
     while covered != present:
         best, best_key = None, None
         for i in ids:
@@ -132,12 +117,11 @@ def select(images, per_image, count: int, seed: int) -> list[int]:
         chosen.append(best)
         covered |= classes_of(best)
 
-    # 2. fill with hard cases (at least MIN_HARD), then multi-class images
     def hard_count() -> int:
         return sum(is_hard(images[i], per_image[i]) for i in chosen)
 
     hard = [i for i in ids if i not in chosen and is_hard(images[i], per_image[i])]
-    hard.sort(key=lambda i: len(per_image[i]) > 14)  # prefer moderately busy over extreme clutter
+    hard.sort(key=lambda i: len(per_image[i]) > 14)
     for i in hard:
         if len(chosen) >= count or hard_count() >= MIN_HARD:
             break
@@ -148,7 +132,6 @@ def select(images, per_image, count: int, seed: int) -> list[int]:
         if len(chosen) >= count:
             break
         chosen.append(i)
-    # the greedy step ignores machine; make sure it appears if it exists in the split
     has_machine = any(a["cat"] == MACHINE_ID for i in ids for a in per_image[i])
     if has_machine and not any(a["cat"] == MACHINE_ID for i in chosen for a in per_image[i]):
         cand = [i for i in ids if i not in chosen and any(a["cat"] == MACHINE_ID for a in per_image[i])]
@@ -166,7 +149,6 @@ def select(images, per_image, count: int, seed: int) -> list[int]:
 def build_gt(info: dict, anns: list[dict]) -> np.ndarray:
     h, w = int(info["height"]), int(info["width"])
     out = np.full((h, w), BACKGROUND, dtype=np.uint8)
-    # larger first so small annotations stay on top (stable on ties)
     for a in sorted(anns, key=lambda a: -a["area"]):
         m = decode_mask(a["seg"], h, w)
         if m is None:
@@ -181,7 +163,7 @@ def write_photo(src: Path, dst: Path) -> tuple[int, int]:
         raise SystemExit(f"cannot read {src}")
     h, w = img.shape[:2]
     if src.suffix.lower() in (".jpg", ".jpeg"):
-        shutil.copyfile(src, dst)  # keep the original bytes
+        shutil.copyfile(src, dst)
     else:
         cv2.imwrite(str(dst), img, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
     return w, h
@@ -218,7 +200,6 @@ def main() -> None:
     else:
         chosen = select(images, per_image, args.count, args.seed)
 
-    # coverage table
     present: Counter = Counter()
     for i in per_image:
         for c in {a["cat"] for a in per_image[i]}:
@@ -237,7 +218,6 @@ def main() -> None:
     print(f"\nchosen {len(ids_out)} ids:")
     print(" ".join(ids_out))
 
-    # write files
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*"):
         if old.is_file() and (old.suffix in (".jpg", ".png") or old.name == "manifest.json"):

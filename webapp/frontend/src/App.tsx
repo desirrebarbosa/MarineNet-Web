@@ -16,7 +16,6 @@ const PAGES: Pages = {
   about: lazyWithRetry(() => import('./pages/About')),
 }
 
-/** Renders an empty block for the first 200ms so fast loads do not flash a placeholder. */
 function QuietFallback() {
   const [show, setShow] = useState(false)
   useEffect(() => {
@@ -30,14 +29,12 @@ function QuietFallback() {
   )
 }
 
-/** Looks up the lazy component during its own render, so a retry after `reset` picks up a fresh one. */
 function PageSlot({ page }: { page: RetryablePage }) {
   const Page = page.get()
   return <Page />
 }
 
 interface AppProps {
-  /** Page loaders and the reload action; replaced in tests. */
   pages?: Pages
   reload?: () => void
 }

@@ -26,7 +26,6 @@ jobs:
           cache: npm
           cache-dependency-path: webapp/frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
-      # --if-present keeps CI green on branches that predate these scripts.
       - run: npm run typecheck --if-present
       - run: npm run test --if-present
       - run: npm run build
@@ -38,7 +37,6 @@ jobs:
         working-directory: webapp/backend
     steps:
       - uses: actions/checkout@v4
-      # Skips cleanly (job succeeds, steps are skipped) until tests/ exists.
       - name: Check for backend tests
         id: has_tests
         run: echo "found=${{ hashFiles('webapp/backend/tests/**') != '' }}" >> "$GITHUB_OUTPUT"

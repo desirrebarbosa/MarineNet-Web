@@ -28,7 +28,6 @@ vi.mock('../../lib/render', async (importOriginal) => ({
 vi.mock('./media', () => ({
   fetchBlob: vi.fn(async () => new Blob(['jpeg'], { type: 'image/jpeg' })),
   loadImageFromBlob: vi.fn(async () => ({ naturalWidth: 480, naturalHeight: 360 })),
-  // reduced motion: no sweep, the run cuts straight to done when the response arrives
   prefersReducedMotion: vi.fn(() => true),
 }))
 
@@ -102,7 +101,7 @@ describe('Predict', () => {
     expect(screen.getByRole('button', { name: 'Test photo 1' })).toHaveClass('running')
 
     expect(screen.getByText('Waiting for the model')).toBeInTheDocument()
-    expect(container.querySelectorAll('.sk')).toHaveLength(7) // 4 under Detections, 3 under Segmentation
+    expect(container.querySelectorAll('.sk')).toHaveLength(7)
     expect(screen.getByText('Running MarineNet', { selector: '.live' })).toBeInTheDocument()
 
     await act(async () => calls[0].resolve(response(5, 0.91)))
@@ -127,7 +126,6 @@ describe('Predict', () => {
     expect(calls[1].signal.aborted).toBe(false)
     expect(calls[1].name).toBe('b.jpg')
 
-    // the first response arrives late: it must not show
     await act(async () => calls[0].resolve(response(5, 0.91)))
     expect(screen.queryByText('fish')).not.toBeInTheDocument()
     expect(screen.getByText('Waiting for the model')).toBeInTheDocument()
@@ -201,7 +199,7 @@ describe('Predict', () => {
       expect(await screen.findByText('anim.gif is not a JPG or PNG.')).toBeInTheDocument()
       chooseFile(fileOf('big.png', 'image/png', 12 * 1024 * 1024))
       expect(await screen.findByText('big.png is 12.0 MB. The limit is 10 MB.')).toBeInTheDocument()
-      expect(calls).toHaveLength(1) // only the curated run from opening the page
+      expect(calls).toHaveLength(1)
     })
 
     it('sends an accepted photo to the model', async () => {
@@ -246,13 +244,11 @@ describe('Predict', () => {
       expect(calls).toHaveLength(1)
       await act(async () => calls[0].resolve(response(5, 0.91)))
 
-      // the response is here, but the first sweep (1150 ms) is only half done: keep scanning
       await advance(500)
       expect(phases()).toEqual(['loading'])
       expect(container.querySelectorAll('.sk')).toHaveLength(7)
       expect(screen.getByText('Waiting for the model')).toBeInTheDocument()
 
-      // into the last 10% of the sweep the reveal starts
       await advance(560)
       expect(phases()).toEqual(['loading', 'reveal'])
       expect(container.querySelectorAll('.sk')).toHaveLength(7)
