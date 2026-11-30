@@ -44,4 +44,19 @@ describe('Performance page', () => {
     expect(screen.getByText(/The COCO metric/)).toBeInTheDocument()
     expect(document.title).toBe('Performance · MarineNet')
   })
+
+  it('keeps metric names in their exact casing in the column headers', () => {
+    render(<Performance />)
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers).toEqual(['Dataset', 'mAP@0.5 (%)', 'mAP@0.5:0.95 (%)', 'mIoU (%)'])
+    for (const h of screen.getAllByRole('columnheader')) {
+      expect(h.className).not.toMatch(/upper/i)
+    }
+  })
+
+  it('uses the shared panel class', () => {
+    const { container } = render(<Performance />)
+    expect(container.querySelectorAll('.panel').length).toBeGreaterThan(0)
+    expect(container.querySelector('.perf-panel')).toBeNull()
+  })
 })

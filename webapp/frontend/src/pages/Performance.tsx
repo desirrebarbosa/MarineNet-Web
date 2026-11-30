@@ -13,12 +13,12 @@ export function MetricCards({ rows = ROWS }: { rows?: DatasetRow[] }) {
   const jodd = getRow(rows, 'jodd-seg')
   return (
     <div className="perf-cards">
-      <div className="perf-panel metric">
+      <div className="panel metric">
         <span className="k">Detection · JODD-Seg</span>
         <span className="v">{formatMetric(jodd.map50, 'map50').text}</span>
         <span className="d">mAP@0.5 over 20 classes</span>
       </div>
-      <div className="perf-panel metric">
+      <div className="panel metric">
         <span className="k">Segmentation · JODD-Seg</span>
         <span className="v">{formatMetric(jodd.miou, 'miou').text}</span>
         <span className="d">mIoU over 20 classes, background excluded</span>
@@ -29,7 +29,7 @@ export function MetricCards({ rows = ROWS }: { rows?: DatasetRow[] }) {
 
 export function ResultsTable({ rows = ROWS }: { rows?: DatasetRow[] }) {
   return (
-    <div className="perf-panel tbl-wrap">
+    <div className="panel tbl-wrap">
       <table>
         <thead>
           <tr>
