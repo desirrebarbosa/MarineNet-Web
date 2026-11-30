@@ -1,0 +1,16 @@
+.about-prose {
+  max-width: 760px;
+}
+
+.about-prose .page-head {
+  padding-bottom: 8px;
+}
+
+.about-prose h2 {
+  margin-top: 8px;
+}
+
+.about-prose .abstract {
+  font-size: 1.12rem;
+  line-height: 1.65;
+}
