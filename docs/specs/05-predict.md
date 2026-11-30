@@ -41,7 +41,7 @@ Reference: the Predict view of `design/marinenet-design.html`. Its script contai
 ## Source panel
 
 - `Segmented`: **Curated set** | **Upload**.
-- **Curated**: a thumbnail grid (`auto-fill, minmax(86px, 1fr)`, 4:3, radius 8px). Thumbnails are photos only, with no badges or counts. `aria-label="Test photo N"`. The selected one has a 2px `--tide` outline. While its run is in flight, the outline is `--glow` and a cyan scan loops over the thumbnail. Note under the grid: "Test photos from JODD-Seg. Pick one and MarineNet detects and segments it live. Ground truth is there to compare."
+- **Curated**: a thumbnail grid (`auto-fill, minmax(86px, 1fr)`, 4:3, radius 8px). Thumbnails are photos only, with no badges or counts. `aria-label="Test photo N"`. The selected one has a 2px `--tide` outline. While its run is in flight, the outline is `--glow` and a cyan scan loops over the thumbnail.
 - **Upload**: a drop zone (`label` for a hidden file input, `accept="image/jpeg,image/png"`, `capture="environment"`). Text: "Drop a photo here" / "or choose a file, or paste with Ctrl+V". Highlight on drag-over. Paste works anywhere on the Predict page. Validate before sending: wrong type → "`<name>` is not a JPG or PNG."; over 10 MB → "`<name>` is `<x.x>` MB. The limit is 10 MB." Note: "JPG or PNG, up to 10 MB. Your image is processed and discarded."
 
 ## Run lifecycle
