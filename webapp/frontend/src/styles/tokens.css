@@ -1,0 +1,29 @@
+:root {
+  --ink: #0C2233;
+  --ink-2: #4A6072;
+  --page: #F2F6F7;
+  --paper: #FFFFFF;
+  --mist: #E5EDF0;
+  --rule: #D2DEE2;
+  --tide: #0B6F80;
+  --tide-strong: #08596A;
+  --tide-soft: #D8ECEF;
+  --on-tide: #FFFFFF;
+  --abyss: #071A2A;
+  --abyss-2: #0E2A3F;
+  --abyss-rule: #1E3D55;
+  --abyss-ink: #D9EEF3;
+  --abyss-ink-2: #8FB0BF;
+  --glow: #45D8E5;
+  --coral: #E0583F;
+  --coral-text: #B23B25;
+  --coral-soft: #FBE6E1;
+  --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
+  --r-s: 6px;
+  --r-m: 12px;
+  --r-l: 18px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow: 0 1px 2px rgba(7, 26, 42, .06), 0 8px 24px -12px rgba(7, 26, 42, .18);
+  color-scheme: light;
+}
