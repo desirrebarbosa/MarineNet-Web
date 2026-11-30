@@ -208,3 +208,18 @@ input[type="range"]:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Quiet page-loading placeholder */
 .page-fallback { min-height: 60vh; }
+
+/* Shown when a page fails to load */
+.route-error {
+  max-width: 34rem;
+  margin: 12vh auto;
+  padding: 28px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow);
+}
+.route-error h1 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.route-error h1:focus { outline: none; }
+.route-error p { margin: 10px 0 0; color: var(--ink-2); }
+.route-error-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
