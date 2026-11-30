@@ -1,5 +1,4 @@
 import base64
-import os
 import time
 from pathlib import Path
 
@@ -10,11 +9,12 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import settings
+
 ALLOWED_SUFFIXES = (".jpg", ".jpeg", ".png")
 ALLOWED_TYPES = {"image/jpeg": ".jpg", "image/jpg": ".jpg", "image/png": ".png"}
 IGNORE_VALUE = 255
 MULTIPART_SLACK = 64 * 1024
-DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
 def _b64_png(arr):
@@ -26,7 +26,7 @@ def _b64_png(arr):
 
 def create_app(runtime) -> FastAPI:
     rt = runtime
-    max_mb = float(os.environ.get("MAX_UPLOAD_MB", "10"))
+    max_mb = settings.max_upload_mb()
     max_bytes = int(max_mb * 1024 * 1024)
     too_big = f"The image is larger than {max_mb:g} MB."
 
@@ -43,8 +43,7 @@ def create_app(runtime) -> FastAPI:
                 return JSONResponse({"detail": too_big}, status_code=413)
         return await call_next(request)
 
-    origins = [o.strip() for o in
-               os.environ.get("CORS_ORIGINS", DEFAULT_CORS).split(",") if o.strip()]
+    origins = settings.cors_origins()
     app.add_middleware(CORSMiddleware, allow_origins=origins,
                        allow_methods=["GET", "POST"], allow_headers=["*"])
 

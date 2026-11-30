@@ -180,13 +180,22 @@ def test_debug_keys(client):
     assert decode_png(dbg["class_map_net_png"]).shape == (3, 4)
 
 
-def test_cors_default_and_methods(client):
-    r = client.options("/predict", headers={
+def test_cors_methods(monkeypatch, rt):
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173")
+    c = TestClient(create_app(rt))
+    r = c.options("/predict", headers={
         "Origin": "http://localhost:5173",
         "Access-Control-Request-Method": "POST"})
     assert r.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert "POST" in r.headers["access-control-allow-methods"]
     assert "DELETE" not in r.headers["access-control-allow-methods"]
+
+
+def test_cors_closed_without_env(monkeypatch, rt):
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    c = TestClient(create_app(rt))
+    r = c.get("/health", headers={"Origin": "http://localhost:5173"})
+    assert "access-control-allow-origin" not in r.headers
 
 
 def test_cors_env(monkeypatch, rt):

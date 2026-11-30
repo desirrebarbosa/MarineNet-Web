@@ -1,7 +1,6 @@
 import argparse
 import base64
 import json
-import os
 import sys
 import uuid
 import urllib.request
@@ -11,14 +10,14 @@ import cv2
 import numpy as np
 import torch
 
-HERE = Path(__file__).resolve().parent
-ROOT = Path(os.environ.get("MARINENET_ROOT", HERE.parents[1])).resolve()
+import settings
+
+ROOT = settings.root()
 sys.path.insert(0, str(ROOT))
 import src.engine.evaluate as ev_mod
 from src.config import Config
 from src.data.coco_dataset import build_loader
 from src.models import build_model
-from runtime import DEFAULT_CKPT, _resolve
 
 
 def post(url, path):
@@ -38,10 +37,10 @@ def main():
     ap.add_argument("--ann", required=True)
     ap.add_argument("--img-dir", required=True)
     ap.add_argument("--images", nargs="+", required=True)
-    ap.add_argument("--url", default="http://127.0.0.1:8000")
+    ap.add_argument("--url", default=settings.api_url())
     a = ap.parse_args()
 
-    ckpt = _resolve(os.environ.get("CHECKPOINT", DEFAULT_CKPT))
+    ckpt = settings.checkpoint()
     snap_p = ckpt.parent.parent / "config_snapshot.json"
     snap = json.loads(snap_p.read_text()) if snap_p.is_file() else {}
     ck = torch.load(str(ckpt), map_location="cpu", weights_only=False)

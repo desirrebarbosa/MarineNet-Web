@@ -32,6 +32,7 @@ jobs:
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
           VITE_API_URL: ${{ vars.MARINENET_API_URL }}
+          VITE_MAX_UPLOAD_MB: ${{ vars.MARINENET_MAX_UPLOAD_MB }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

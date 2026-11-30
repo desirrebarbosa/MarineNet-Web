@@ -10,25 +10,34 @@ Live site: _link to be added after the first deploy_ (`https://<user>.github.io/
 
 You need Python 3.12 or newer, Node 22, and the MarineNet `src/` and checkpoint (`webapp/README.md` lists the files the backend needs).
 
+Nothing machine-specific is hard-coded. Each part reads its settings from a `.env` file that stays on that machine and is never committed. Copy the example file and fill it in:
+
+| File | Copy from | Holds |
+|---|---|---|
+| `webapp/backend/.env` | `webapp/backend/.env.example` | model paths, device, host and port, allowed site origins, upload limit |
+| `webapp/frontend/.env` | `webapp/frontend/.env.example` | the model server URL, upload limit, base path, dev port |
+
 Backend, from the repo root:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r webapp/backend/requirements.txt
+cp webapp/backend/.env.example webapp/backend/.env     # then edit it
 cd webapp/backend
-DEVICE=cpu python -m uvicorn app:app --host 127.0.0.1 --port 8000
+python serve.py
 ```
 
 Frontend, in a second terminal:
 
 ```bash
 cd webapp/frontend
+cp .env.example .env                 # set VITE_API_URL to the backend's URL
 npm install
-npm run dev                          # http://localhost:5173
+npm run dev
 ```
 
-The frontend calls `http://localhost:8000` unless `VITE_API_URL` is set. The checks that CI runs:
+If the backend runs on another machine, set `VITE_API_URL` in `webapp/frontend/.env` to that machine's URL, and add the frontend's origin to `CORS_ORIGINS` in the backend's `.env`. Without `VITE_API_URL` the Predict page says no model server is configured. The checks that CI runs:
 
 ```bash
 cd webapp/frontend && npm run typecheck && npm run test && npm run build

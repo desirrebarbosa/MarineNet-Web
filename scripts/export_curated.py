@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import random
 import shutil
 import sys
@@ -171,7 +172,8 @@ def write_photo(src: Path, dst: Path) -> tuple[int, int]:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--root", required=True, help="MarineNet project root (contains dataset/)")
+    p.add_argument("--root", default=os.environ.get("MARINENET_ROOT"), required=not os.environ.get("MARINENET_ROOT"),
+                   help="MarineNet project root (contains dataset/); defaults to MARINENET_ROOT")
     p.add_argument("--ann", help="seg_coco.json (default: <root>/dataset/jodd/test/annotations/seg_coco.json)")
     p.add_argument("--images", help="images folder (default: <root>/dataset/jodd/test/images)")
     p.add_argument("--count", type=int, default=20)
