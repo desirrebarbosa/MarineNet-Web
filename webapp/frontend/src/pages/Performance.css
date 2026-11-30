@@ -1,0 +1,19 @@
+.perf-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.metric { padding: 22px; display: grid; gap: 4px; }
+.metric .v { font-family: var(--mono); font-size: clamp(2.4rem, 6vw, 3.4rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+.metric .k { font-weight: 700; }
+.metric .d { color: var(--ink-2); font-size: .9rem; }
+
+.tbl-wrap { overflow-x: auto; margin-top: 24px; }
+.perf table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.perf th, .perf td { text-align: left; padding: 14px 16px; vertical-align: top; }
+.perf thead th { font-size: .85rem; color: var(--ink-2); font-weight: 700; }
+.perf td.num, .perf th.num { text-align: right; font-family: var(--mono); }
+.perf td.na { text-align: right; color: var(--ink-2); font-size: .88rem; }
+.perf tbody tr:nth-child(even) > * { background: var(--page); }
+.perf .ds { font-weight: 700; }
+.perf .ds small { display: block; font-weight: 400; color: var(--ink-2); font-size: .85rem; }
+
+.defs { display: grid; gap: 18px 40px; margin: 36px 0 0; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.defs dt { font-weight: 700; }
+.defs dd { margin: 4px 0 0; color: var(--ink-2); }
