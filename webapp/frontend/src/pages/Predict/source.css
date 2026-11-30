@@ -1,4 +1,3 @@
-/* Source panel: curated thumbnails and the upload drop zone. */
 .predict .side { padding: 14px; display: grid; gap: 14px; }
 @media (min-width: 1080px) {
   .predict .side {

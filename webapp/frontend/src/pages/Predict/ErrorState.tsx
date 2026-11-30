@@ -3,7 +3,6 @@ import type { PredictError } from '../../lib/api'
 
 interface ErrorStateProps {
   error: PredictError
-  /** file name or curated id of the photo that failed */
   name: string
   onRetry: () => void
   onExplore: () => void
@@ -35,7 +34,6 @@ function message(error: PredictError, name: string) {
   }
 }
 
-/** Replaces the monitor content when a run fails. Focus lands on Try again. */
 export function ErrorState({ error, name, onRetry, onExplore }: ErrorStateProps) {
   const retryRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {

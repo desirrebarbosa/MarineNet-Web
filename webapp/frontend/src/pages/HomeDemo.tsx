@@ -19,10 +19,6 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-/**
- * The hero figure: the first curated photo with its ground truth, drawn in three views.
- * Plays one scan-and-reveal on "Both", then cycles Both, Boxes, Masks. If the data fails to load it stays a quiet dark panel.
- */
 export function HomeDemo() {
   const [scene, setScene] = useState<DemoScene | null>(null)
   const [view, setView] = useState<DemoView>('combined')

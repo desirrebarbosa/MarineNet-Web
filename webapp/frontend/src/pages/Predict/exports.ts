@@ -1,4 +1,3 @@
-// Downloads: the current view as a PNG, and the raw results as JSON.
 import type { PredictResponse } from '../../lib/api'
 import { drawScene } from '../../lib/render'
 import type { View } from '../../lib/render'
@@ -8,7 +7,6 @@ import type { Photo, RunResult } from './useRun'
 
 export type ResultsSource = 'curated' | 'upload'
 
-/** The API response without the class map PNG, plus where the photo came from and the display threshold. */
 export function resultsJson(response: PredictResponse, source: ResultsSource, threshold: number) {
   return {
     ...response,
@@ -41,7 +39,6 @@ export function downloadJson(
   return filename
 }
 
-/** Composite of the current view of the prediction at the original image size. Side by side saves the combined view. */
 export function downloadOverlay(
   photo: Photo,
   result: RunResult,

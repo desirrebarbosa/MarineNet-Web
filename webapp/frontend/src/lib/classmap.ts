@@ -1,9 +1,7 @@
-// Class maps: one byte per pixel, 0..19 = class, anything else (255 = BACKGROUND) = no organism.
 import { CLASSES, CLASS_COLORS } from './classes'
 
 const NUM_CLASSES = CLASSES.length
 
-/** Red channel of RGBA pixel data, one byte per pixel. */
 export function classMapFromRGBA(data: ArrayLike<number>, w: number, h: number): Uint8Array {
   const map = new Uint8Array(w * h)
   for (let i = 0; i < map.length; i++) map[i] = data[i * 4]
@@ -19,13 +17,8 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** Raw base64 of a PNG always starts with this; the API sends it without a data: prefix. */
 const PNG_BASE64_MAGIC = 'iVBORw0KGgo'
 
-/**
- * Decode a class-map PNG into a Uint8Array of w*h class values. Draws the image at w x h with smoothing
- * off and reads the red channel. Accepts a data URL, raw base64, a URL, a Blob or a loaded image.
- */
 export async function decodeClassMap(
   png: string | Blob | HTMLImageElement,
   w: number,
@@ -60,7 +53,6 @@ export interface Share {
   percent: number
 }
 
-/** Share of all pixels per class (background excluded), largest first. Classes with no pixels are left out. */
 export function pixelShares(map: Uint8Array): Share[] {
   const counts = new Array<number>(NUM_CLASSES).fill(0)
   for (let i = 0; i < map.length; i++) {
@@ -78,10 +70,6 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 const RGB = CLASS_COLORS.map(hexToRgb)
 
-/**
- * RGBA pixels of the mask: class color at `alpha`, edge pixels (a 4-neighbour that differs) at
- * alpha * 0.5 + 0.5, background transparent. With `only`, other classes are transparent too.
- */
 export function maskPixels(
   map: Uint8Array,
   w: number,
@@ -127,15 +115,10 @@ function mapId(map: Uint8Array): number {
   return id
 }
 
-/** Drop every cached mask layer (tests). */
 export function clearMaskCache(): void {
   layerCache.clear()
 }
 
-/**
- * A canvas holding the colored mask, w x h, ready to be drawn scaled. Cached by (map identity, alpha,
- * only) in a small LRU. Do not draw into the returned canvas.
- */
 export function maskLayer(
   map: Uint8Array,
   w: number,

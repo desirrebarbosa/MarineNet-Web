@@ -40,7 +40,6 @@ cd webapp/backend && pytest -q       # once backend tests exist
 ```
 design/marinenet-design.html     approved design (reference only, not shipped)
 docs/specs/                      build specs
-docs/ORCHESTRATION.md            how the specs are built (agents, branches, PRs)
 docs/DEPLOY.md                   GPU server and GitHub Pages deployment guide
 webapp/backend/                  FastAPI: app.py, runtime.py, check_consistency.py, tests/
 webapp/frontend/                 Vite + React + TypeScript site

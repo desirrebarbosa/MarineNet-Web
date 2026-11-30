@@ -10,15 +10,12 @@ export type Source = 'curated' | 'upload'
 interface SourcePanelProps {
   source: Source
   onSource: (source: Source) => void
-  /** null until the manifest has loaded */
   images: CuratedImage[] | null
   imagesFailed: boolean
   selectedId: string | null
-  /** the selected curated photo is being processed */
   running: boolean
   onPick: (image: CuratedImage) => void
   onFile: (file: File) => void
-  /** message under the drop zone */
   uploadError: string | null
 }
 
@@ -45,7 +42,7 @@ export function SourcePanel({
 
   const onInput = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    e.target.value = '' // so the same file can be chosen again
+    e.target.value = ''
     if (file) onFile(file)
   }
   const onDrop = (e: DragEvent<HTMLLabelElement>) => {

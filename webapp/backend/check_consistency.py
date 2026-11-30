@@ -1,15 +1,3 @@
-"""Compare /predict against the project's own evaluation path on a few images.
-
-The reference side runs `src.engine.evaluate.evaluate` UNCHANGED on the same
-images (CPU, batch size 1, validation loader). Two read-only hooks record what
-it produces: the detection list it hands to COCOeval (already scaled to
-original pixels) and the class map it hands to the confusion matrix. The
-model is rebuilt with the same lines as `src.main.cmd_evaluate`, in this
-process, independently of the web app.
-
-    python check_consistency.py --ann <split ann.json> --img-dir <split images> \
-        --images a.jpg b.jpg [--url http://127.0.0.1:8000]
-"""
 import argparse
 import base64
 import json
@@ -26,11 +14,11 @@ import torch
 HERE = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("MARINENET_ROOT", HERE.parents[1])).resolve()
 sys.path.insert(0, str(ROOT))
-import src.engine.evaluate as ev_mod                   # noqa: E402
-from src.config import Config                          # noqa: E402
-from src.data.coco_dataset import build_loader         # noqa: E402
-from src.models import build_model                     # noqa: E402
-from runtime import DEFAULT_CKPT, _resolve             # noqa: E402
+import src.engine.evaluate as ev_mod
+from src.config import Config
+from src.data.coco_dataset import build_loader
+from src.models import build_model
+from runtime import DEFAULT_CKPT, _resolve
 
 
 def post(url, path):
@@ -53,12 +41,11 @@ def main():
     ap.add_argument("--url", default="http://127.0.0.1:8000")
     a = ap.parse_args()
 
-    # --- reference: the project's evaluation path -------------------------
     ckpt = _resolve(os.environ.get("CHECKPOINT", DEFAULT_CKPT))
     snap_p = ckpt.parent.parent / "config_snapshot.json"
     snap = json.loads(snap_p.read_text()) if snap_p.is_file() else {}
     ck = torch.load(str(ckpt), map_location="cpu", weights_only=False)
-    cfg = Config(**ck["cfg"])                           # as cmd_evaluate
+    cfg = Config(**ck["cfg"])
     model = build_model(cfg, pretrained=False,
                         stub_vit=snap.get("stub_vit", False))
     model.load_state_dict(ck["model"])

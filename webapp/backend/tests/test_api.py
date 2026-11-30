@@ -1,4 +1,3 @@
-"""API tests with a FakeRuntime. No torch, no checkpoint."""
 import base64
 from pathlib import Path
 
@@ -15,11 +14,11 @@ H, W = 6, 8
 
 
 def make_sem():
-    sem = np.full((H, W), 20, np.uint8)       # background
-    sem[0:2, 0:4] = 5                         # 8 px  fish
-    sem[2, 0:2] = 3                           # 2 px
-    sem[3, 0] = 19                            # 1 px
-    sem[5, 6:8] = 255                         # 2 px ignore
+    sem = np.full((H, W), 20, np.uint8)
+    sem[0:2, 0:4] = 5
+    sem[2, 0:2] = 3
+    sem[3, 0] = 19
+    sem[5, 6:8] = 255
     return sem
 
 
@@ -39,7 +38,7 @@ class FakeRuntime:
         if self.error:
             raise ValueError(self.error)
         return {
-            "detections": [   # deliberately unsorted
+            "detections": [
                 {"label": 3, "score": 0.5, "box": [1.04, 2.0, 3.0, 4.0]},
                 {"label": 5, "score": 0.91234567, "box": [12.345, 40.0, 210.76, 155.2]},
             ],
@@ -79,7 +78,7 @@ def test_happy_path(client):
                       "timing_ms", "model"}
     assert j["image"] == {"width": W, "height": H}
     assert j["classes"] == NAMES
-    assert [d["label"] for d in j["detections"]] == [5, 3]        # sorted desc
+    assert [d["label"] for d in j["detections"]] == [5, 3]
     d0, d1 = j["detections"]
     assert d0 == {"label": 5, "class": "fish", "score": 0.9123,
                   "box": [12.3, 40.0, 210.8, 155.2]}
@@ -98,8 +97,8 @@ def test_class_map_png(client):
     assert cm.shape == (H, W)
     assert set(np.unique(cm)) <= set(range(20)) | {255}
     sem = make_sem()
-    assert np.all(cm[sem == 20] == 255)       # background
-    assert np.all(cm[sem == 255] == 255)      # ignore
+    assert np.all(cm[sem == 20] == 255)
+    assert np.all(cm[sem == 255] == 255)
     assert np.all(cm[sem == 5] == 5)
 
 
@@ -110,7 +109,7 @@ def test_pixel_share(client):
     assert share[0] == {"label": 5, "class": "fish",
                         "percent": round(100 * 8 / total, 2)}
     assert all(s["label"] != 20 for s in share)
-    non_bg = 8 + 2 + 1                         # ignore pixels are not counted
+    non_bg = 8 + 2 + 1
     assert sum(s["percent"] for s in share) == pytest.approx(
         100 * non_bg / total, abs=0.02)
 
@@ -177,7 +176,7 @@ def test_debug_keys(client):
     dbg = j["debug"]
     assert set(dbg) == {"detections", "net_hw", "class_map_net_png"}
     assert dbg["net_hw"] == [3, 4]
-    assert dbg["detections"][1]["score"] == 0.91234567     # full precision
+    assert dbg["detections"][1]["score"] == 0.91234567
     assert decode_png(dbg["class_map_net_png"]).shape == (3, 4)
 
 
@@ -201,5 +200,5 @@ def test_cors_env(monkeypatch, rt):
 
 def test_importing_app_does_not_import_torch():
     import sys
-    import app  # noqa: F401
+    import app
     assert "torch" not in sys.modules

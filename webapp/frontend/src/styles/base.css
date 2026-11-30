@@ -26,8 +26,6 @@ button { cursor: pointer; }
 .mono { font-family: var(--mono); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Content spans most of the screen: gutters grow with the viewport (16px on phones, up to 64px), and the
-   column stops at 1680px so very wide monitors don't stretch lines past reading length. */
 .wrap {
   --gutter: clamp(16px, 4vw, 64px);
   max-width: 1680px;
@@ -39,11 +37,9 @@ button { cursor: pointer; }
   .wrap { --gutter: clamp(32px, 4vw, 64px); }
 }
 
-/* App shell: footer sits at the bottom of the viewport when content is short. */
 .app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .app > main { flex: 1; padding-block: 0 96px; }
 
-/* Covers the notch area so content does not show above the sticky header. */
 body::before {
   content: "";
   position: fixed;

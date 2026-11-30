@@ -10,7 +10,6 @@ export function isChunkLoadError(error: unknown): boolean {
   return CHUNK_ERROR.test(message)
 }
 
-/** Marks that an automatic reload was tried. Returns false when one was already tried or storage is unavailable. */
 function claimAutoReload(): boolean {
   try {
     if (sessionStorage.getItem(RELOAD_FLAG)) return false
@@ -21,16 +20,13 @@ function claimAutoReload(): boolean {
   }
 }
 
-/** Call after a page renders successfully so a later deploy can use the one-time reload again. */
 export function clearAutoReloadFlag(): void {
   try {
     sessionStorage.removeItem(RELOAD_FLAG)
   } catch {
-    // Storage is unavailable; nothing to clear.
   }
 }
 
-/** Renders nothing. Placed beside a page, it clears the reload flag once that page has rendered. */
 export function PageLoaded() {
   useEffect(clearAutoReloadFlag, [])
   return null
@@ -61,9 +57,7 @@ function Fallback({ onRetry, onReload }: { onRetry: () => void; onReload: () => 
 
 interface Props {
   children: ReactNode
-  /** Called before the boundary re-renders its children, so the caller can recreate failed lazy components. */
   onRetry?: () => void
-  /** Replaceable in tests; defaults to location.reload(). */
   reload?: () => void
 }
 

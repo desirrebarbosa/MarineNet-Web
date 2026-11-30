@@ -4,10 +4,8 @@ export type Mode = 'combined' | 'det' | 'seg' | 'split'
 
 export interface PaneSpec {
   key: string
-  /** draw the ground truth instead of the prediction */
   gt: boolean
   view: View
-  /** tag shown at the pane's top-left, null for a single plain pane */
   label: string | null
 }
 
@@ -17,7 +15,6 @@ const VIEW_NAME: Record<View, string> = {
   seg: 'Segmentation',
 }
 
-/** The panes for a view mode: one, two (side by side or compare) or four (both). */
 export function panesFor(mode: Mode, compare: boolean): PaneSpec[] {
   const views: { view: View; name: string | null }[] =
     mode === 'split'
@@ -42,7 +39,6 @@ export function panesFor(mode: Mode, compare: boolean): PaneSpec[] {
   return out
 }
 
-/** Accessible name of a pane's canvas. */
 export function paneAriaLabel(pane: PaneSpec, imageName: string): string {
   return `${pane.label ?? VIEW_NAME[pane.view]} for ${imageName}`
 }

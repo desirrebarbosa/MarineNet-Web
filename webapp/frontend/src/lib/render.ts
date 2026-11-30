@@ -1,10 +1,7 @@
-// Draws one pane: photo, mask layer, boxes and the scan / reveal motion. Pure drawing, no React.
 import { CLASSES, CLASS_COLORS } from './classes'
 import { maskLayer } from './classmap'
 
-/** One sweep of the scan line while the model runs. */
 export const SCAN_MS = 1150
-/** The results sweep in over this long. */
 export const REVEAL_MS = 850
 
 export type View = 'combined' | 'det' | 'seg'
@@ -13,73 +10,51 @@ export type Box = readonly [number, number, number, number]
 
 export interface RenderBox {
   label: number
-  /** [x0, y0, x1, y1] in original image pixels */
   box: Box
-  /** null for ground-truth boxes: they ignore the threshold and show only the class */
   score: number | null
 }
 
 export interface Scene {
-  /** the photo; null until it has decoded */
   image: CanvasImageSource | null
-  /** original image size in pixels */
   width: number
   height: number
   map: Uint8Array | null
   boxes: readonly RenderBox[]
-  /** label names, defaults to CLASSES */
   names?: readonly string[]
 }
 
 export interface DrawOptions {
   view: View
-  /** mask opacity slider, 0..1 */
   opacity: number
   threshold: number
-  /** index into scene.boxes of the hovered detection */
   hot?: number | null
-  /** isolated class: hides every other class in both layers */
   only?: number | null
   phase?: DrawPhase
-  /** loading: sweep position 0..1 */
   scan?: number
-  /** reveal: progress 0..1 */
   r?: number
-  /** canvas pixels per image pixel, 2 by default */
   scale?: number
 }
 
 export const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v))
 export const easeOut = (t: number): number => 1 - Math.pow(1 - clamp(t), 3)
 
-/** Mask alpha for a view: Segmentation mode is the slider + 0.2, capped at 1. */
 export function maskAlpha(view: View, opacity: number): number {
   return view === 'seg' ? Math.min(1, opacity + 0.2) : opacity
 }
 
-/** Scan line position (0..1 of the height) for a loop position 0..1. */
 export function scanY(scan: number): number {
   return easeOut(scan)
 }
 
-/**
- * While the response is waiting, the reveal may start once the sweep is in its last 10% (or has just
- * wrapped), so the line never jumps mid-sweep. `elapsedMs` counts from the start of the run.
- */
 export function atSweepBoundary(elapsedMs: number): boolean {
   const into = elapsedMs % SCAN_MS
   return into > SCAN_MS * 0.9 || into < 40
 }
 
-/** Perimeter length of a box. */
 export function perimeter(x0: number, y0: number, x1: number, y1: number): number {
   return 2 * (x1 - x0 + (y1 - y0))
 }
 
-/**
- * Points of the box outline traced clockwise from the top-left corner, covering `p` (0..1) of the
- * perimeter. The first point is the top-left corner.
- */
 export function perimeterTrace(
   x0: number,
   y0: number,
@@ -112,21 +87,15 @@ export function perimeterTrace(
   return pts
 }
 
-/** How far a box has been revealed when the reveal edge is at edgeY (canvas pixels). */
 export function boxProgress(edgeY: number, y0: number, y1: number): number {
   return clamp((edgeY - y0) / Math.max(60, (y1 - y0) * 0.9))
 }
 
 export interface VisibleBox {
   box: RenderBox
-  /** index in the scene's box list */
   index: number
 }
 
-/**
- * The boxes to draw. Detections need score >= threshold, ground-truth boxes (score null) always pass.
- * `only` keeps one class. The hovered box is kept even below the threshold so a hovered row is visible.
- */
 export function visibleBoxes(
   boxes: readonly RenderBox[],
   opts: { threshold: number; only?: number | null; hot?: number | null },
@@ -163,7 +132,6 @@ function strokeTrace(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: 
   ctx.stroke()
 }
 
-/** Draw a pane at `scale` x the image size (2 by default). Sizes the canvas to match. */
 export function drawScene(canvas: HTMLCanvasElement, scene: Scene, opts: DrawOptions): void {
   const S = opts.scale ?? 2
   const W = Math.max(1, Math.round(scene.width * S))
@@ -245,7 +213,6 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, opts: DrawOpt
         const text = (names[b.label] ?? String(b.label)) + (b.score !== null ? ` ${b.score.toFixed(2)}` : '')
         const tw = ctx.measureText(text).width + 14
         const th = fs + 10
-        // above the box, or inside it when there is no room, and never outside the canvas
         let ty = y0 - th
         if (ty < 0) ty = y0
         ty = Math.min(ty, H - th)

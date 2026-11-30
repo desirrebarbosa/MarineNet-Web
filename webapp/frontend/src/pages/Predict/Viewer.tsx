@@ -22,12 +22,9 @@ export interface ViewerProps {
   onCompare: (on: boolean) => void
   threshold: number
   onThreshold: (value: number) => void
-  /** mask opacity in percent, 0..100 */
   opacityPct: number
   onOpacity: (value: number) => void
-  /** the isolated class (or the one previewed by hover) */
   only: number | null
-  /** index of the hovered detection */
   hot: number | null
   onExplore: () => void
 }
@@ -65,7 +62,6 @@ export function Viewer(props: ViewerProps) {
         threshold: p.threshold,
         hot: !pane.gt && ph === 'done' ? p.hot : null,
         only: p.only,
-        // the ground truth never waits for the model
         phase: pane.gt ? 'done' : ph,
         scan: clock.scan,
         r: clock.r,
@@ -74,12 +70,10 @@ export function Viewer(props: ViewerProps) {
     if (secondsRef.current) secondsRef.current.textContent = `${(clock.elapsedMs / 1000).toFixed(2)} s`
   }, [clockRef])
 
-  // Every render redraws synchronously: control changes, hover and isolate never wait for a frame.
   useLayoutEffect(() => {
     latest.current = { props, state }
     if (showPanes) drawAll()
   })
-  // During loading and reveal the run's frame clock drives the canvases.
   useEffect(() => subscribe(drawAll), [subscribe, drawAll])
 
   const done = state.phase === 'done'

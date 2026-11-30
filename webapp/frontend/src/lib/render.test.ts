@@ -24,7 +24,6 @@ describe('easeOut', () => {
 describe('perimeterTrace', () => {
   it('starts at the top-left corner and goes clockwise', () => {
     const pts = perimeterTrace(10, 20, 110, 70, 0.1)
-    // perimeter 300, 10% = 30 px along the top edge
     expect(pts).toEqual([
       [10, 20],
       [40, 20],
@@ -32,7 +31,6 @@ describe('perimeterTrace', () => {
   })
 
   it('turns corners at the right fractions', () => {
-    // 100 x 50 box: top 100, right 50, bottom 100, left 50
     expect(perimeter(0, 0, 100, 50)).toBe(300)
     expect(perimeterTrace(0, 0, 100, 50, 1 / 3)).toEqual([
       [0, 0],
@@ -69,7 +67,6 @@ describe('boxProgress', () => {
   it('is 0 above the box and grows as the edge passes', () => {
     expect(boxProgress(50, 100, 300)).toBe(0)
     expect(boxProgress(100, 100, 300)).toBe(0)
-    // box height 200 -> reveal span 180
     expect(boxProgress(190, 100, 300)).toBeCloseTo(0.5)
     expect(boxProgress(280, 100, 300)).toBe(1)
     expect(boxProgress(900, 100, 300)).toBe(1)
@@ -133,7 +130,6 @@ describe('visibleBoxes', () => {
   })
 })
 
-/** Records the calls drawScene makes, since jsdom has no canvas. */
 function fakeContext() {
   const calls: { fn: string; args: unknown[] }[] = []
   const handler: ProxyHandler<Record<string, unknown>> = {

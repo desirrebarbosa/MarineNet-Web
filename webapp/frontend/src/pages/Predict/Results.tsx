@@ -15,7 +15,6 @@ interface ResultsProps {
   mode: Mode
   threshold: number
   opacityPct: number
-  /** the isolated class */
   isolated: number | null
   onIsolate: (label: number | null) => void
   onHotDetection: (index: number | null) => void
