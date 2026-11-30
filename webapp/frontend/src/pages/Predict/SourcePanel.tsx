@@ -22,13 +22,6 @@ interface SourcePanelProps {
   uploadError: string | null
 }
 
-const InfoIcon = () => (
-  <svg viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M8 7v4M8 4.6v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-)
-
 const LockIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true">
     <rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -103,13 +96,6 @@ export function SourcePanel({
               {imagesFailed ? 'The test photos could not be loaded. You can still upload your own.' : 'Loading test photos'}
             </p>
           )}
-          <p className="note">
-            <InfoIcon />
-            <span>
-              Test photos from JODD-Seg. Pick one and MarineNet detects and segments it live. Ground truth is there to
-              compare.
-            </span>
-          </p>
         </div>
       ) : (
         <div className="side-body">
