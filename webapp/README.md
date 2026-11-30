@@ -163,7 +163,7 @@ npm run dev
 |---|---|
 | `VITE_API_URL` | none: the backend URL. Without it, Predict shows that no model server is configured. |
 | `VITE_MAX_UPLOAD_MB` | `10`: keep it equal to the backend's `MAX_UPLOAD_MB` |
-| `VITE_BASE` | `/` (GitHub Pages builds set `/MarineNet-Web/`) |
+| `VITE_BASE` | `/` (only change it if the site is served from a sub-path) |
 | `DEV_PORT` | `5173` |
 
 `VITE_*` values are built into the public bundle, so never put secrets in them.

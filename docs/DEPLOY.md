@@ -1,9 +1,9 @@
 # Deploying MarineNet-Web
 
-The site has two parts. The frontend is static and lives on GitHub Pages. The backend is the FastAPI app in `webapp/backend`, and it runs on your GPU server. Every prediction goes from the browser to that backend, so the backend must be reachable over HTTPS.
+The site has two parts. The frontend is static and is deployed on Vercel. The backend is the FastAPI app in `webapp/backend`, and it runs on your GPU server. Every prediction goes from the browser to that backend, so the backend must be reachable over HTTPS.
 
 ```
-browser (GitHub Pages, HTTPS)  ->  https://api.example.org  ->  Caddy / cloudflared  ->  uvicorn 127.0.0.1:8000
+browser (Vercel, HTTPS)  ->  https://api.example.org  ->  Caddy / cloudflared  ->  uvicorn 127.0.0.1:8000
 ```
 
 Replace `api.example.org`, `<user>` and the paths below with your own.
@@ -45,7 +45,7 @@ CHECKPOINT=outputs/<run>/checkpoints/best.pth
 DEVICE=cuda
 HOST=127.0.0.1
 PORT=8000
-CORS_ORIGINS=https://<user>.github.io
+CORS_ORIGINS=https://<project>.vercel.app
 MAX_UPLOAD_MB=10
 ```
 
@@ -125,7 +125,7 @@ The service listens on `127.0.0.1` only. Put the HTTPS proxy from the next step 
 
 ## 4. HTTPS (required)
 
-GitHub Pages is served over HTTPS, and browsers block calls from it to a plain `http://` API (mixed content). The backend needs a real HTTPS URL.
+Vercel serves the site over HTTPS, and browsers block calls from it to a plain `http://` API (mixed content). The backend needs a real HTTPS URL.
 
 ### Option A: Caddy (server has a public IP and a domain)
 
@@ -156,18 +156,17 @@ cloudflared tunnel --url http://127.0.0.1:8000
 
 This prints a temporary `https://<random>.trycloudflare.com` URL. It changes every time the command restarts, so it suits testing. For a stable URL, create a named tunnel on your own domain (`cloudflared tunnel login`, `cloudflared tunnel create marinenet`, route a hostname to it, and run it as a service) and use that hostname instead.
 
-## 5. Wire up the frontend
+## 5. Deploy the frontend on Vercel
 
-1. In the GitHub repo, open Settings, Pages, and set Source to **GitHub Actions** (one time).
-2. Open Settings, Secrets and variables, Actions, Variables, and add the repository variable `MARINENET_API_URL` with the HTTPS URL, for example `https://api.example.org`. No trailing slash. It is a variable, not a secret, because the URL ends up in the public bundle anyway.
-3. Optional: add `MARINENET_MAX_UPLOAD_MB` if the backend's `MAX_UPLOAD_MB` is not 10.
-4. Re-run the Pages workflow: Actions, "Deploy to GitHub Pages", Run workflow. Or from a terminal:
+1. Sign in at https://vercel.com, choose **Add New → Project**, and import `desirrebarbosa/MarineNet-Web` from GitHub.
+2. Set **Root Directory** to `webapp/frontend`. The framework (Vite), build command and output folder come from `webapp/frontend/vercel.json`.
+3. Under **Environment Variables**, add for Production (and Preview if you use previews):
+   - `VITE_API_URL` = the backend's HTTPS URL, for example `https://api.example.org` (no trailing slash)
+   - `VITE_MAX_UPLOAD_MB` = the backend's `MAX_UPLOAD_MB` (optional, defaults to 10)
+4. Deploy. Every push to `main` then deploys production, and every pull request gets a preview URL.
+5. Put the production origin (for example `https://<project>.vercel.app`, or your custom domain) in the backend's `CORS_ORIGINS` and restart it. Preview URLs change per deployment, so they can only call the backend if you add them too.
 
-```bash
-gh workflow run pages.yml --repo desirrebarbosa/MarineNet-Web
-```
-
-The variable is baked in at build time, so changing it always needs a new run.
+`VITE_*` values are built into the public bundle, so they are not secrets, and changing one needs a redeploy (Deployments → Redeploy).
 
 ## 6. Check
 
@@ -175,27 +174,26 @@ The variable is baked in at build time, so changing it always needs a new run.
 curl https://api.example.org/health
 ```
 
-Then open `https://<user>.github.io/MarineNet-Web/`, go to Predict, and pick a curated photo. Boxes and masks should appear. The first request after a restart is slower (see the troubleshooting table).
+Then open `https://<project>.vercel.app`, go to Predict, and pick a curated photo. Boxes and masks should appear. The first request after a restart is slower (see the troubleshooting table).
 
 To test the CORS setting from the command line:
 
 ```bash
 curl -i -X OPTIONS https://api.example.org/predict \
-  -H "Origin: https://<user>.github.io" \
+  -H "Origin: https://<project>.vercel.app" \
   -H "Access-Control-Request-Method: POST"
-# look for: access-control-allow-origin: https://<user>.github.io
+# look for: access-control-allow-origin: https://<project>.vercel.app
 ```
 
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
-| Browser console shows a CORS error | `CORS_ORIGINS` must match the site origin exactly: scheme and host, no path, no trailing slash. It is `https://<user>.github.io`, not `https://<user>.github.io/MarineNet-Web/`. Comma-separate several origins. After editing `.env`, run `sudo systemctl restart marinenet`. |
-| Browser says "mixed content" or the request is blocked | `MARINENET_API_URL` is `http://`. Use the HTTPS URL from step 4 and re-run the Pages workflow. |
+| Browser console shows a CORS error | `CORS_ORIGINS` must match the site origin exactly: scheme and host, no path, no trailing slash. It is `https://<project>.vercel.app` (or your custom domain), with no path. Comma-separate several origins. After editing `.env`, run `sudo systemctl restart marinenet`. |
+| Browser says "mixed content" or the request is blocked | `VITE_API_URL` in Vercel is `http://`. Use the HTTPS URL from step 4 and redeploy. |
 | Request fails with 413 | The proxy rejected the body. In Caddy, check `request_body max_size`. The app itself also refuses photos over 10 MB. |
 | 502 from Caddy or the tunnel | The backend is down or still loading the model. Check `systemctl status marinenet` and `journalctl -u marinenet`. |
 | Backend exits with a message about CUDA | `DEVICE=cuda` is set but CUDA is not available. Check `nvidia-smi` and that torch is a CUDA build (`python -c "import torch; print(torch.cuda.is_available())"`). |
 | CUDA out of memory | Another job is using the GPU, or there is more than one worker. `serve.py` runs one worker; free the GPU, or set `DEVICE=cpu` temporarily. |
 | The first request takes much longer | Warm-up: the first forward pass initialises CUDA kernels. After each restart, send one request yourself, for example `curl -F "file=@some.jpg" http://127.0.0.1:8000/predict`. |
-| Predict says no model server is configured | `MARINENET_API_URL` was not set when the workflow ran. Set it and re-run the workflow. |
-| Pages workflow fails at `configure-pages` | Settings, Pages, Source is not set to GitHub Actions yet. |
+| Predict says no model server is configured | `VITE_API_URL` was not set in Vercel when the site was built. Set it and redeploy. |

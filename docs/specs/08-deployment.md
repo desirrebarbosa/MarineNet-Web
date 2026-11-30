@@ -1,6 +1,6 @@
 # 08 · Deployment and CI
 
-Branch `spec/08-deployment`, based on `specs`. Adds CI, the GitHub Pages workflow and the GPU-server deployment guide. Do not edit application code.
+Branch `spec/08-deployment`, based on `specs`. Adds CI and the GPU-server deployment guide. The frontend was later moved from GitHub Pages to Vercel: `pages.yml` was removed and `webapp/frontend/vercel.json` added; `docs/DEPLOY.md` is the current guide. Do not edit application code.
 
 ## CI (`.github/workflows/ci.yml`)
 

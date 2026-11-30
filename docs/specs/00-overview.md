@@ -17,7 +17,7 @@ The approved visual design is `design/marinenet-design.html`. Open it in a brows
 | Performance | JODD-Seg mAP and mIoU cards, plus one table: JODD-Seg, RUOD (boxes only), SUIM (masks only). Numbers are placeholders (`null` → "—") until the author supplies them. |
 | About | Abstract only (placeholder text until supplied). No references. |
 | Frontend | Vite + React 19 + TypeScript, hash routing, plain CSS with tokens. No UI library, no router library, no CSS framework. |
-| Hosting | Frontend on GitHub Pages (Actions). Backend on the author's GPU server behind HTTPS. No status pill for the backend. |
+| Hosting | Frontend on Vercel (root directory `webapp/frontend`). Backend on the author's GPU server behind HTTPS. No status pill for the backend. |
 
 ## Repository layout after all specs
 
@@ -35,7 +35,8 @@ webapp/frontend/                 Vite + React + TS site
     content/                     abstract.ts (06), metrics.ts (07)
     pages/                       Home (04), Predict (05), About (06), Performance (07)
 scripts/export_curated.py        builds public/data/curated from the JODD-Seg test split (spec 03)
-.github/workflows/               ci.yml, pages.yml (spec 08)
+.github/workflows/               ci.yml (spec 08)
+webapp/frontend/vercel.json      Vercel settings
 ```
 
 ## Specs and dependencies

@@ -4,7 +4,7 @@ The public site for **MarineNet**, a single network that does object detection a
 
 The site has four pages: Home, Predict, Performance and About. On Predict you pick a curated JODD-Seg photo or upload your own, and the model runs live on a GPU server. The browser draws the boxes and masks, so changing views never calls the model again.
 
-Live site: _link to be added after the first deploy_ (`https://<user>.github.io/MarineNet-Web/`)
+Live site: _link to be added after the first deploy_ (`https://<project>.vercel.app`)
 
 ## Local development
 
@@ -49,13 +49,14 @@ cd webapp/backend && pytest -q       # once backend tests exist
 ```
 design/marinenet-design.html     approved design (reference only, not shipped)
 docs/specs/                      build specs
-docs/DEPLOY.md                   GPU server and GitHub Pages deployment guide
+docs/DEPLOY.md                   GPU server and Vercel deployment guide
 webapp/backend/                  FastAPI: app.py, runtime.py, check_consistency.py, tests/
 webapp/frontend/                 Vite + React + TypeScript site
   public/data/curated/           curated photos, ground-truth class maps, manifest.json
   src/                           main.tsx, App.tsx, styles/, components/, lib/, content/, pages/
 scripts/export_curated.py        builds the curated data from the JODD-Seg test split
-.github/workflows/               ci.yml (checks), pages.yml (deploy to GitHub Pages)
+.github/workflows/               ci.yml (checks)
+webapp/frontend/vercel.json      Vercel build settings and response headers
 ```
 
 ## Documentation
