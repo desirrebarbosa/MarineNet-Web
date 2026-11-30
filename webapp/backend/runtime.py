@@ -1,7 +1,6 @@
 import contextlib
 import io
 import json
-import os
 import sys
 import tempfile
 import threading
@@ -12,10 +11,9 @@ import cv2
 import numpy as np
 import torch
 
-HERE = Path(__file__).resolve().parent
-ROOT = Path(os.environ.get("MARINENET_ROOT", HERE.parents[1])).resolve()
-DEFAULT_CKPT = ("outputs/cp_triple_rgb_grayworld_redcomp_vitrgb_thirdstart_"
-                "w73_ep50_ann1102_seed0/checkpoints/best.pth")
+import settings
+
+ROOT = settings.root()
 
 sys.path.insert(0, str(ROOT))
 try:
@@ -26,16 +24,15 @@ try:
 except ImportError as e:
     raise SystemExit(
         f"Could not import the MarineNet code from {ROOT / 'src'} ({e}).\n"
-        f"Copy the project's src/ folder into {ROOT} or set MARINENET_ROOT.")
+        f"Check MARINENET_ROOT in webapp/backend/.env.")
 
 
 def _resolve(p) -> Path:
-    p = Path(str(p).replace("\\", "/"))
-    return p if p.is_absolute() else ROOT / p
+    return settings.resolve(p)
 
 
 def _device() -> torch.device:
-    name = os.environ.get("DEVICE", "cpu").strip().lower()
+    name = settings.device_name()
     if name not in ("cpu", "cuda"):
         raise SystemExit(f"DEVICE must be 'cpu' or 'cuda', got {name!r}")
     if name == "cuda" and not torch.cuda.is_available():
@@ -76,14 +73,13 @@ class MarineNetRuntime:
 
     def __init__(self):
         self.device = _device()
-        self.ckpt_path = _resolve(os.environ.get("CHECKPOINT", DEFAULT_CKPT))
+        self.ckpt_path = settings.checkpoint()
         if not self.ckpt_path.is_file():
             raise SystemExit(
                 f"Checkpoint not found: {self.ckpt_path}\n"
-                f"Place best.pth there or set CHECKPOINT (see webapp/README.md).")
+                f"Check CHECKPOINT in webapp/backend/.env.")
         run_dir = self.ckpt_path.parent.parent
-        snap_path = _resolve(os.environ.get(
-            "RUN_CONFIG", run_dir / "config_snapshot.json"))
+        snap_path = settings.run_config(run_dir / "config_snapshot.json")
         self.snapshot = (json.loads(snap_path.read_text(encoding="utf-8"))
                          if snap_path.is_file() else {})
 
@@ -121,8 +117,8 @@ class MarineNetRuntime:
 
     def _load_categories(self):
         cands = []
-        if os.environ.get("ANN_FILE"):
-            cands.append(os.environ["ANN_FILE"])
+        if settings.ann_file():
+            cands.append(settings.ann_file())
         files = self.snapshot.get("data", {}).get("files", {})
         cands += [files[s] for s in ("val", "test", "train") if s in files]
         for c in cands:

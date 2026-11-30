@@ -11,6 +11,8 @@ interface ErrorStateProps {
 function message(error: PredictError, name: string) {
   const file = <span className="mono">{name}</span>
   switch (error.kind) {
+    case 'config':
+      return <>This site has no model server address yet, so {file} was not sent. The site owner needs to set VITE_API_URL.</>
     case 'timeout':
       return (
         <>
@@ -46,7 +48,7 @@ export function ErrorState({ error, name, onRetry, onExplore }: ErrorStateProps)
           <path d="M12 3 2 20h20L12 3z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
           <path d="M12 10v4.5M12 17.2v.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
-        <p className="state-title">Couldn't reach the model server</p>
+        <p className="state-title">{error.kind === 'config' ? 'No model server configured' : "Couldn't reach the model server"}</p>
         <p>{message(error, name)}</p>
         <div className="actions">
           <button ref={retryRef} type="button" className="btn btn-primary btn-s" onClick={onRetry}>

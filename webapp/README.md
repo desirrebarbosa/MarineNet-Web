@@ -18,15 +18,14 @@ webapp/
 
 ## Files the back end needs
 
-The paths below are relative to the project root. By default that is the
-repo root, the folder that contains `webapp/`. Set `MARINENET_ROOT` to use
-another folder.
+The paths below are relative to `MARINENET_ROOT`, the MarineNet project folder
+set in `webapp/backend/.env`.
 
 | Path | Why |
 |---|---|
 | `src/` | The model code. It must be the version that trained the run, because older copies don't know its config fields. |
-| `outputs/cp_triple_rgb_grayworld_redcomp_vitrgb_thirdstart_w73_ep50_ann1102_seed0/checkpoints/best.pth` | The weights. They are loaded read-only. |
-| `outputs/cp_triple_rgb_grayworld_redcomp_vitrgb_thirdstart_w73_ep50_ann1102_seed0/config_snapshot.json` | Gives `stub_vit` and the annotation file paths. It is also the fallback config if the checkpoint has no `cfg`. |
+| The checkpoint named by `CHECKPOINT` (for example `outputs/<run>/checkpoints/best.pth`) | The weights. They are loaded read-only. |
+| `config_snapshot.json` in that run folder (or `RUN_CONFIG`) | Gives `stub_vit` and the annotation file paths. It is also the fallback config if the checkpoint has no `cfg`. |
 | The val annotation JSON named in that snapshot (`data.files.val`) | Class names, in annotation-file order. If it is missing, the back end uses `src.config.JODD_CLASSES` and prints a warning. |
 | DINOv2 hub code | `build_model` calls `torch.hub.load("facebookresearch/dinov2", ...)` even with `pretrained=False`. The first start therefore needs internet, or a copy of `~/.cache/torch/hub/facebookresearch_dinov2_main`. |
 
@@ -35,30 +34,24 @@ path it expected.
 
 ## Back end
 
-The commands use the project's `.venv` at the project root. If that environment
-is missing, create one first: `python -m venv .venv`, then
-`.venv\Scripts\pip install -r webapp/backend/requirements.txt`.
-
-Windows (PowerShell), from the project root:
-
-```powershell
-cd webapp\backend
-$env:DEVICE = "cpu"            # default; "cuda" to use the GPU
-..\..\.venv\Scripts\python -m uvicorn app:app --host 127.0.0.1 --port 8000
-```
-
-Linux / macOS:
+All settings come from `webapp/backend/.env` (copy `.env.example`), or from
+real environment variables, which take precedence. Set `MARINENET_ENV` to load
+a different file. The file is git-ignored, so each machine keeps its own.
 
 ```bash
 cd webapp/backend
-DEVICE=cpu ../../.venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000
+cp .env.example .env           # then edit it
+python serve.py                # uses HOST and PORT from .env
 ```
+
+`python -m uvicorn app:app --host <host> --port <port>` also works; it reads the
+same `.env`.
 
 `app.py` exposes `create_app(runtime)`, which builds all routes, CORS and the
 upload limits around any object with `predict(bytes, suffix)`, `class_names`,
 `background_index`, `device` and `ckpt_path`. Importing `app.py` does not import
 torch. The real `MarineNetRuntime` is created only when `app.app` is first read,
-which is what `uvicorn app:app` does, so the command above is unchanged.
+which is what `uvicorn app:app` and `serve.py` do.
 
 On start-up the back end prints the checkpoint, the device, where the class
 names came from, and anything it turned off (gradient checkpointing, stochastic
@@ -66,20 +59,23 @@ depth).
 
 ### Switching DEVICE
 
-Inference runs on the CPU unless you set `DEVICE=cuda` before starting the back
-end. Any other value is rejected. With `DEVICE=cuda` it refuses to start if
+Inference runs on the CPU unless `DEVICE=cuda` is set in `.env`. Any other
+value is rejected. With `DEVICE=cuda` it refuses to start if
 CUDA isn't available. Leave it on `cpu` while training jobs are using the GPU.
 
-### Other environment variables
+### Settings (`webapp/backend/.env`)
 
-| Variable | Default |
-|---|---|
-| `MARINENET_ROOT` | repo root (the parent of `webapp/`) |
-| `CHECKPOINT` | `outputs/cp_triple_..._seed0/checkpoints/best.pth`, relative to the root or absolute |
-| `RUN_CONFIG` | `<run dir>/config_snapshot.json` |
-| `ANN_FILE` | the snapshot's val annotation file (only used for class names) |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` (comma-separated; methods GET and POST) |
-| `MAX_UPLOAD_MB` | `10` (larger uploads get 413) |
+| Variable | Required | Default |
+|---|---|---|
+| `MARINENET_ROOT` | yes | none: the MarineNet project folder that contains `src/` |
+| `CHECKPOINT` | yes | none: relative to `MARINENET_ROOT` or absolute |
+| `RUN_CONFIG` | no | `<run dir>/config_snapshot.json` |
+| `ANN_FILE` | no | the snapshot's val annotation file (only used for class names) |
+| `DEVICE` | no | `cpu` (`cuda` to use the GPU) |
+| `HOST`, `PORT` | no | `127.0.0.1`, `8000` (used by `serve.py`) |
+| `CORS_ORIGINS` | for browsers | none: comma-separated site origins allowed to call the API. Empty means no browser site can. |
+| `MAX_UPLOAD_MB` | no | `10` (larger uploads get 413) |
+| `API_URL` | no | `http://HOST:PORT` (used by `check_consistency.py`) |
 
 ### API
 
@@ -147,7 +143,7 @@ The tests use a fake runtime, so they need no torch and no checkpoint. From the
 project root, in a fresh environment:
 
 ```bash
-pip install fastapi uvicorn python-multipart numpy opencv-python-headless
+pip install fastapi uvicorn python-multipart numpy opencv-python-headless python-dotenv
 pip install -r webapp/backend/requirements-dev.txt
 pytest webapp/backend/tests
 ```
@@ -156,13 +152,21 @@ pytest webapp/backend/tests
 
 ```bash
 cd webapp/frontend
+cp .env.example .env
 npm install
-npm run dev          # http://localhost:5173
+npm run dev
 ```
 
-The page calls `http://localhost:8000` by default. To change that, set
-`VITE_API_URL` before `npm run dev`. For example, in PowerShell:
-`$env:VITE_API_URL = "http://127.0.0.1:9000"`.
+`webapp/frontend/.env` (git-ignored):
+
+| Variable | Default |
+|---|---|
+| `VITE_API_URL` | none: the backend URL. Without it, Predict shows that no model server is configured. |
+| `VITE_MAX_UPLOAD_MB` | `10`: keep it equal to the backend's `MAX_UPLOAD_MB` |
+| `VITE_BASE` | `/` (GitHub Pages builds set `/MarineNet-Web/`) |
+| `DEV_PORT` | `5173` |
+
+`VITE_*` values are built into the public bundle, so never put secrets in them.
 
 ## Consistency check
 

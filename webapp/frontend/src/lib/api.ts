@@ -1,13 +1,13 @@
 import { CLASSES } from './classes'
 
-export const DEFAULT_API_URL = 'http://localhost:8000'
-
-export function resolveApiUrl(raw: string | undefined | null): string {
-  const trimmed = raw?.trim()
-  return trimmed || DEFAULT_API_URL
+export function resolveApiUrl(raw: string | undefined | null): string | null {
+  const trimmed = raw?.trim().replace(/\/+$/, '')
+  return trimmed || null
 }
 
-export const API_URL: string = resolveApiUrl(import.meta.env.VITE_API_URL)
+export function apiUrl(): string | null {
+  return resolveApiUrl(import.meta.env.VITE_API_URL)
+}
 
 export const REQUEST_TIMEOUT_MS = 30_000
 
@@ -36,7 +36,7 @@ export interface PredictResponse {
   model: { checkpoint: string; device: string }
 }
 
-export type PredictErrorKind = 'network' | 'timeout' | 'too-large' | 'bad-type' | 'server'
+export type PredictErrorKind = 'config' | 'network' | 'timeout' | 'too-large' | 'bad-type' | 'server'
 
 export class PredictError extends Error {
   readonly kind: PredictErrorKind
@@ -78,6 +78,10 @@ function detailOf(body: unknown): string | undefined {
 }
 
 export async function predict(file: Blob, filename: string, signal: AbortSignal): Promise<PredictResponse> {
+  const base = apiUrl()
+  if (!base) {
+    throw new PredictError('config', 'The model server address is not configured. Set VITE_API_URL and rebuild the site.')
+  }
   const controller = new AbortController()
   let timedOut = false
   const onCallerAbort = () => controller.abort()
@@ -93,7 +97,7 @@ export async function predict(file: Blob, filename: string, signal: AbortSignal)
     form.append('file', file, filename)
     let res: Response
     try {
-      res = await fetch(`${API_URL.replace(/\/+$/, '')}/predict`, {
+      res = await fetch(`${base}/predict`, {
         method: 'POST',
         body: form,
         signal: controller.signal,

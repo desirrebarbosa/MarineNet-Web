@@ -1,5 +1,5 @@
 import { CLASSES } from './classes'
-import { classNamesFor, DEFAULT_API_URL, isAbortError, PredictError, predict, resolveApiUrl } from './api'
+import { apiUrl, classNamesFor, isAbortError, PredictError, predict, resolveApiUrl } from './api'
 import type { PredictResponse } from './api'
 
 const OK: PredictResponse = {
@@ -30,7 +30,7 @@ describe('predict', () => {
     const res = await predict(blob, 'a.jpg', new AbortController().signal)
     expect(res).toEqual(OK)
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toMatch(/\/predict$/)
+    expect(url).toBe('http://api.test/predict')
     expect(init.method).toBe('POST')
     const form = init.body as FormData
     expect((form.get('file') as File).name).toBe('a.jpg')
@@ -111,15 +111,30 @@ describe('classNamesFor', () => {
 })
 
 describe('resolveApiUrl', () => {
-  it('uses the configured URL when it has text', () => {
+  it('uses the configured URL when it has text, without a trailing slash', () => {
     expect(resolveApiUrl('https://api.example.org')).toBe('https://api.example.org')
-    expect(resolveApiUrl('  https://api.example.org  ')).toBe('https://api.example.org')
+    expect(resolveApiUrl('  https://api.example.org/  ')).toBe('https://api.example.org')
   })
 
-  it('falls back to the local default when unset, empty or blank', () => {
-    expect(resolveApiUrl(undefined)).toBe(DEFAULT_API_URL)
-    expect(resolveApiUrl(null)).toBe(DEFAULT_API_URL)
-    expect(resolveApiUrl('')).toBe(DEFAULT_API_URL)
-    expect(resolveApiUrl('   ')).toBe(DEFAULT_API_URL)
+  it('has no fallback when unset, empty or blank', () => {
+    expect(resolveApiUrl(undefined)).toBeNull()
+    expect(resolveApiUrl(null)).toBeNull()
+    expect(resolveApiUrl('')).toBeNull()
+    expect(resolveApiUrl('   ')).toBeNull()
+  })
+
+  it('reads VITE_API_URL', () => {
+    expect(apiUrl()).toBe('http://api.test')
+  })
+})
+
+describe('predict without a configured server', () => {
+  it('fails with a config error and makes no request', async () => {
+    vi.stubEnv('VITE_API_URL', '')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(predict(new Blob(['x']), 'a.jpg', new AbortController().signal)).rejects.toMatchObject({ kind: 'config' })
+    expect(fetchMock).not.toHaveBeenCalled()
+    vi.stubEnv('VITE_API_URL', 'http://api.test')
   })
 })
