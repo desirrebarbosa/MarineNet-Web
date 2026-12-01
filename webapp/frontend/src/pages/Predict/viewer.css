@@ -8,14 +8,14 @@
   padding: 12px;
 }
 
-.predict .monitor { background: var(--abyss); padding: 12px; }
-.predict .panes { display: grid; gap: 10px; }
+.predict .monitor { background: var(--abyss); padding: 12px; --monitor-max-h: max(240px, calc(100svh - 340px)); }
+.predict .panes { display: grid; gap: 10px; justify-items: center; }
 .predict .panes.c2 { grid-template-columns: 1fr 1fr; }
 @media (max-width: 640px) {
   .predict .panes.c2 { grid-template-columns: 1fr; }
 }
-.predict .pane { position: relative; border-radius: 8px; overflow: hidden; background: #000; min-width: 0; }
-.predict .pane canvas { display: block; width: 100%; height: auto; max-width: 100%; }
+.predict .pane { position: relative; border-radius: 8px; overflow: hidden; background: #000; min-width: 0; max-width: 100%; }
+.predict .pane canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: var(--monitor-max-h); }
 .predict .pane .tag {
   position: absolute;
   left: 8px;
@@ -63,6 +63,7 @@
   text-align: center;
   aspect-ratio: 4 / 3;
   max-width: 100%;
+  max-height: var(--monitor-max-h);
   color: var(--abyss-ink);
   padding: 24px;
   border-radius: 8px;
