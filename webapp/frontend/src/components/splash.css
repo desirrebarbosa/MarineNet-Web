@@ -1,0 +1,84 @@
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(60% 55% at 50% 48%, #fff 0%, var(--page) 70%);
+  cursor: pointer;
+  transition: opacity .45s var(--ease-out), visibility 0s linear .45s;
+}
+.splash.leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.splash-lock { display: flex; align-items: center; --size: clamp(84px, 18vw, 148px); }
+@media (max-width: 420px) {
+  .splash-lock { --size: 72px; }
+}
+.splash-mark { width: var(--size); height: var(--size); flex: none; overflow: visible; }
+.splash .frame, .splash .swim, .splash .eye { transform-box: fill-box; transform-origin: center; }
+
+/* 1. Viewfinder brackets lock on, then pulse once after the scan. */
+.splash .frame { animation: splashLock .65s var(--ease-out) both, splashBump .36s ease 1.88s; }
+.splash .frame path {
+  stroke-dasharray: 1;
+  animation: splashDraw .52s var(--ease-out) both;
+  animation-delay: calc(60ms + var(--i, 0) * 55ms);
+}
+@keyframes splashLock { from { transform: scale(1.35); opacity: 0; } }
+@keyframes splashBump { 40% { transform: scale(1.06); } }
+@keyframes splashDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* 2. The fish swims in: outline traces, body fills, eye pops. */
+.splash .swim { animation: splashSwim .7s var(--ease-out) .42s both; }
+.splash .fish { stroke-dasharray: 1; animation: splashFish .9s var(--ease-out) .42s both; }
+.splash .eye { animation: splashPop .38s var(--ease-out) 1.08s both; }
+.splash .mouth { stroke-dasharray: 1; animation: splashDraw .24s var(--ease-out) 1.18s both; }
+@keyframes splashSwim { from { transform: translateX(-5px); opacity: 0; } }
+@keyframes splashFish {
+  0% { stroke-dashoffset: 1; fill-opacity: 0; }
+  70% { stroke-dashoffset: 0; fill-opacity: 0; }
+  100% { stroke-dashoffset: 0; fill-opacity: 1; }
+}
+@keyframes splashPop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.6); }
+  100% { transform: scale(1); }
+}
+
+/* 3. One detection scan sweeps the frame. */
+.splash .scan { opacity: 0; animation: splashScan .64s cubic-bezier(.45, 0, .2, 1) 1.3s both; }
+@keyframes splashScan {
+  0% { transform: translateY(3px); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { transform: translateY(29px); opacity: 0; }
+}
+
+/* 4. The mark slides left as the name opens out beside it. */
+.splash-word {
+  display: grid;
+  grid-template-columns: 0fr;
+  font-weight: 800;
+  font-size: calc(var(--size) * .5);
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  animation: splashOpen .76s var(--ease-out) 2.05s both;
+}
+.splash-inner { overflow: hidden; min-width: 0; white-space: nowrap; padding-block: .08em; }
+.splash-inner span {
+  display: inline-block;
+  animation: splashRise .52s var(--ease-out) both;
+  animation-delay: calc(2150ms + var(--i, 0) * 38ms);
+}
+.splash-inner .net { color: var(--tide); }
+@keyframes splashOpen {
+  from { grid-template-columns: 0fr; margin-left: 0; }
+  to { grid-template-columns: 1fr; margin-left: calc(var(--size) * .18); }
+}
+@keyframes splashRise { from { transform: translateY(105%); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash, .splash * { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .splash { transition: none; }
+}
