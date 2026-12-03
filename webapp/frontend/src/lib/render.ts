@@ -1,4 +1,4 @@
-import { CLASSES, CLASS_COLORS } from './classes'
+import { BACKGROUND, CLASSES, CLASS_COLORS } from './classes'
 import { maskLayer } from './classmap'
 
 export const SCAN_MS = 1150
@@ -107,6 +107,35 @@ export function visibleBoxes(
     if (passes) out.push({ box, index })
   })
   return out
+}
+
+export function classAt(
+  scene: Scene,
+  x: number,
+  y: number,
+  opts: { view: View; threshold: number; only?: number | null },
+): number | null {
+  const only = opts.only ?? null
+  if (x < 0 || y < 0 || x >= scene.width || y >= scene.height) return null
+  if (opts.view !== 'det' && scene.map) {
+    const label = scene.map[Math.floor(y) * scene.width + Math.floor(x)]
+    if (label !== undefined && label !== BACKGROUND && (only === null || label === only)) return label
+  }
+  if (opts.view !== 'seg') {
+    let best: RenderBox | null = null
+    let bestArea = Infinity
+    for (const { box } of visibleBoxes(scene.boxes, { threshold: opts.threshold, only })) {
+      const [x0, y0, x1, y1] = box.box
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue
+      const area = (x1 - x0) * (y1 - y0)
+      if (area < bestArea) {
+        best = box
+        bestArea = area
+      }
+    }
+    if (best) return best.label
+  }
+  return null
 }
 
 function scanBand(ctx: CanvasRenderingContext2D, W: number, H: number, y: number, strength: number): void {

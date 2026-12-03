@@ -170,6 +170,10 @@ export default function Predict() {
             onOpacity={setOpacityPct}
             only={isolated ?? hotClass}
             hot={hotDet}
+            onPickClass={(label) => {
+              setIsolated(label === null || label === isolated ? null : label)
+              setHotClass(null)
+            }}
             onExplore={() => changeSource('curated')}
           />
           {showResults ? (

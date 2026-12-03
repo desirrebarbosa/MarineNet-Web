@@ -3,6 +3,7 @@ import {
   SCAN_MS,
   atSweepBoundary,
   boxProgress,
+  classAt,
   drawScene,
   easeOut,
   maskAlpha,
@@ -152,6 +153,42 @@ function fakeContext() {
 function sceneWith(boxList: RenderBox[]): Scene {
   return { image: null, width: 100, height: 80, map: null, boxes: boxList }
 }
+
+describe('classAt', () => {
+  const map = new Uint8Array(10 * 10).fill(255)
+  map[2 * 10 + 2] = 10
+  const scene: Scene = {
+    image: null,
+    width: 10,
+    height: 10,
+    map,
+    boxes: [
+      { label: 5, box: [0, 0, 9, 9], score: 0.9 },
+      { label: 2, box: [5, 5, 8, 8], score: 0.8 },
+      { label: 6, box: [0, 6, 3, 9], score: 0.1 },
+    ],
+  }
+  const opts = { view: 'combined' as const, threshold: 0.5 }
+
+  it('prefers the mask pixel, then the smallest visible box', () => {
+    expect(classAt(scene, 2.5, 2.5, opts)).toBe(10)
+    expect(classAt(scene, 6, 6, opts)).toBe(2)
+    expect(classAt(scene, 1, 1, opts)).toBe(5)
+  })
+
+  it('ignores boxes under the threshold and things the view hides', () => {
+    expect(classAt(scene, 1, 7, opts)).toBe(5)
+    expect(classAt(scene, 2.5, 2.5, { ...opts, view: 'det' })).toBe(5)
+    expect(classAt(scene, 6, 6, { ...opts, view: 'seg' })).toBeNull()
+  })
+
+  it('only hits the isolated class, and nothing outside the image', () => {
+    expect(classAt(scene, 2.5, 2.5, { ...opts, only: 5 })).toBe(5)
+    expect(classAt(scene, 6, 6, { ...opts, only: 10 })).toBeNull()
+    expect(classAt(scene, -1, 4, opts)).toBeNull()
+    expect(classAt(scene, 10, 4, opts)).toBeNull()
+  })
+})
 
 describe('drawScene', () => {
   function run(view: 'combined' | 'det' | 'seg', opts: { threshold: number; only?: number | null }) {

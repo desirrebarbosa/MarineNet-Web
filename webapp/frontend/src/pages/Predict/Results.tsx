@@ -91,7 +91,7 @@ export function Results(props: ResultsProps) {
           <h2>Detections</h2>
           <span className="small">{detCount}</span>
         </div>
-        {done && result.boxes.length ? <p className="small hint">Click a row to show only that class. Click it again to show all.</p> : null}
+        {done && result.boxes.length ? <p className="small hint">Click a row, a box or a mask on the image to show only that class. Click it again to show all.</p> : null}
         {waiting ? <Skeleton rows={4} /> : null}
         {done ? (
           result.boxes.length ? (

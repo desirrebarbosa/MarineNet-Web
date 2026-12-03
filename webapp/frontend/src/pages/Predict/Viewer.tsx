@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import type { MouseEvent } from 'react'
 import { RangeField } from '../../components/RangeField'
 import { Segmented } from '../../components/Segmented'
 import { Switch } from '../../components/Switch'
-import { drawScene } from '../../lib/render'
+import { classAt, drawScene } from '../../lib/render'
 import { ErrorState } from './ErrorState'
 import { prefersReducedMotion } from './media'
 import { paneAriaLabel, panesFor } from './panes'
@@ -26,6 +27,7 @@ export interface ViewerProps {
   onOpacity: (value: number) => void
   only: number | null
   hot: number | null
+  onPickClass: (label: number | null) => void
   onExplore: () => void
 }
 
@@ -81,6 +83,15 @@ export function Viewer(props: ViewerProps) {
   const total = result ? result.boxes.length : 0
   const running = state.phase === 'loading' || state.phase === 'reveal'
 
+  const hitTest = (e: MouseEvent<HTMLCanvasElement>, pane: (typeof panes)[number]) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (!rect.width || !rect.height) return null
+    const scene = buildScene(photo, result, pane.gt)
+    const x = ((e.clientX - rect.left) / rect.width) * scene.width
+    const y = ((e.clientY - rect.top) / rect.height) * scene.height
+    return classAt(scene, x, y, { view: pane.view, threshold, only: props.only })
+  }
+
   let monitor
   if (state.phase === 'error' && state.error) {
     monitor = (
@@ -117,6 +128,14 @@ export function Viewer(props: ViewerProps) {
                 }}
                 width={scene.width * 2}
                 height={scene.height * 2}
+                onClick={done ? (e) => props.onPickClass(hitTest(e, pane)) : undefined}
+                onMouseMove={
+                  done
+                    ? (e) => {
+                        e.currentTarget.style.cursor = hitTest(e, pane) === null ? '' : 'pointer'
+                      }
+                    : undefined
+                }
                 role="img"
                 aria-label={label}
               />
