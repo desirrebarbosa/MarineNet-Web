@@ -83,18 +83,37 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+const predictButton = () => screen.getByRole('button', { name: /^Predict/ })
+const clickPredict = () => fireEvent.click(predictButton())
+
 async function open() {
   render(<Predict />)
   await screen.findByRole('button', { name: 'Test photo 1' })
+  await waitFor(() => expect(predictButton()).toBeEnabled())
+  clickPredict()
   await waitFor(() => expect(calls).toHaveLength(1))
 }
 
 describe('Predict', () => {
-  it('runs the first curated photo, shows skeleton rows while it runs, then the result rows', async () => {
+  it('shows the first curated photo without running the model until Predict is pressed', async () => {
+    render(<Predict />)
+    await screen.findByRole('button', { name: 'Test photo 3' })
+    expect(await screen.findByText(/press Predict to run MarineNet/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Test photo 2' }))
+    expect(screen.getByRole('button', { name: 'Test photo 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(predictButton()).toBeEnabled()
+    expect(calls).toHaveLength(0)
+    expect(screen.queryByRole('region', { name: 'Detections' })).not.toBeInTheDocument()
+  })
+
+  it('runs the selected curated photo on Predict, shows skeleton rows while it runs, then the result rows', async () => {
     const { container } = render(<Predict />)
     expect(screen.getByRole('heading', { level: 1, name: 'Predict' })).toBeInTheDocument()
     await screen.findByRole('button', { name: 'Test photo 3' })
+    clickPredict()
     await waitFor(() => expect(calls).toHaveLength(1))
+    expect(predictButton()).toBeDisabled()
+    expect(predictButton()).toHaveTextContent('Predicting…')
     expect(calls[0].name).toBe('a.jpg')
     expect(calls[0].blob).toBeInstanceOf(Blob)
     expect(screen.getByRole('button', { name: 'Test photo 1' })).toHaveAttribute('aria-pressed', 'true')
@@ -121,8 +140,9 @@ describe('Predict', () => {
   it('aborts the previous run when another photo is picked and ignores its late response', async () => {
     await open()
     fireEvent.click(screen.getByRole('button', { name: 'Test photo 2' }))
-    await waitFor(() => expect(calls).toHaveLength(2))
     expect(calls[0].signal.aborted).toBe(true)
+    clickPredict()
+    await waitFor(() => expect(calls).toHaveLength(2))
     expect(calls[1].signal.aborted).toBe(false)
     expect(calls[1].name).toBe('b.jpg')
 
@@ -154,6 +174,21 @@ describe('Predict', () => {
     fireEvent.click(segRow)
     expect(segRow).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'Show all classes' }))
+    expect(calls).toHaveLength(1)
+  })
+
+  it('shows only the clicked detection class, and all classes on a second click', async () => {
+    await open()
+    await act(async () => calls[0].resolve(response(5, 0.91)))
+    const detections = await screen.findByRole('region', { name: 'Detections' })
+    const lastOnly = () => (vi.mocked(drawScene).mock.calls.at(-1)![2] as DrawOptions).only
+    const fishRow = within(detections).getByRole('button', { name: /^fish/ })
+    fireEvent.click(fishRow)
+    expect(fishRow).toHaveAttribute('aria-pressed', 'true')
+    expect(lastOnly()).toBe(5)
+    fireEvent.click(fishRow)
+    expect(fishRow).toHaveAttribute('aria-pressed', 'false')
+    expect(lastOnly()).toBeNull()
     expect(calls).toHaveLength(1)
   })
 
@@ -207,6 +242,9 @@ describe('Predict', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
       expect(calls[0].signal.aborted).toBe(true)
       chooseFile(fileOf('reef.jpg', 'image/jpeg'))
+      expect(await screen.findByText(/press Predict to run MarineNet/)).toBeInTheDocument()
+      expect(calls).toHaveLength(1)
+      clickPredict()
       await waitFor(() => expect(calls).toHaveLength(2))
       expect(calls[1].name).toBe('reef.jpg')
       await act(async () => calls[1].resolve(response(5, 0.91)))
@@ -217,6 +255,7 @@ describe('Predict', () => {
       await open()
       fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
       chooseFile(fileOf('reef.jpg', 'image/jpeg'))
+      clickPredict()
       await waitFor(() => expect(calls).toHaveLength(2))
       await act(async () =>
         calls[1].reject(new PredictError('too-large', 'x', { detail: 'The image is larger than 10 MB.', status: 413 })),
@@ -241,20 +280,22 @@ describe('Predict', () => {
         vi.mocked(drawScene).mock.calls.map((c) => (c[2] as DrawOptions).phase).filter((p, i, a) => p !== a[i - 1])
 
       await advance(50)
+      clickPredict()
+      await advance(100)
       expect(calls).toHaveLength(1)
       await act(async () => calls[0].resolve(response(5, 0.91)))
 
       await advance(500)
-      expect(phases()).toEqual(['loading'])
+      expect(phases()).toEqual(['done', 'loading'])
       expect(container.querySelectorAll('.sk')).toHaveLength(7)
       expect(screen.getByText('Waiting for the model')).toBeInTheDocument()
 
       await advance(560)
-      expect(phases()).toEqual(['loading', 'reveal'])
+      expect(phases()).toEqual(['done', 'loading', 'reveal'])
       expect(container.querySelectorAll('.sk')).toHaveLength(7)
 
       await advance(900)
-      expect(phases()).toEqual(['loading', 'reveal', 'done'])
+      expect(phases()).toEqual(['done', 'loading', 'reveal', 'done'])
       expect(screen.getByRole('region', { name: 'Detections' })).toBeInTheDocument()
       expect(container.querySelectorAll('.sk')).toHaveLength(0)
     })

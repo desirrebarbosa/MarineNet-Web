@@ -8,6 +8,9 @@
   }
 }
 .predict .side-body { display: grid; gap: 14px; }
+.predict .predict-btn { width: 100%; justify-content: center; }
+.predict .predict-btn:disabled { opacity: .5; cursor: not-allowed; }
+.predict .predict-btn:disabled:active { transform: none; }
 
 .predict .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
 .predict .thumb {

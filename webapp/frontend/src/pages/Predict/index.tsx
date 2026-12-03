@@ -31,7 +31,7 @@ export default function Predict() {
   const [hotClass, setHotClass] = useState<number | null>(null)
   const [hotDet, setHotDet] = useState<number | null>(null)
 
-  const { start, cancel } = run
+  const { load, start, cancel } = run
   const resetFocus = () => {
     setIsolated(null)
     setHotClass(null)
@@ -55,7 +55,7 @@ export default function Predict() {
         setImages(m.images)
         if (m.images.length) {
           setSelectedId(m.images[0].id)
-          if (sourceRef.current === 'curated') start({ kind: 'curated', image: m.images[0] })
+          if (sourceRef.current === 'curated') load({ kind: 'curated', image: m.images[0] })
         }
       },
       () => {
@@ -65,15 +65,15 @@ export default function Predict() {
     return () => {
       cancelled = true
     }
-  }, [start])
+  }, [load])
 
   const pick = useCallback(
     (image: CuratedImage) => {
       setSelectedId(image.id)
       resetFocus()
-      start({ kind: 'curated', image })
+      load({ kind: 'curated', image })
     },
-    [start],
+    [load],
   )
 
   const changeSource = useCallback(
@@ -83,13 +83,13 @@ export default function Predict() {
       resetFocus()
       if (next === 'curated') {
         const image = images?.find((i) => i.id === selectedId) ?? images?.[0]
-        if (image) start({ kind: 'curated', image })
+        if (image) load({ kind: 'curated', image })
       } else {
         setCompare(false)
         cancel()
       }
     },
-    [images, selectedId, start, cancel],
+    [images, selectedId, load, cancel],
   )
 
   const takeFile = useCallback(
@@ -103,9 +103,9 @@ export default function Predict() {
         cancel()
         return
       }
-      start({ kind: 'upload', file })
+      load({ kind: 'upload', file })
     },
-    [start, cancel],
+    [load, cancel],
   )
 
   const takeFileRef = useRef(takeFile)
@@ -125,7 +125,13 @@ export default function Predict() {
   }, [])
 
   const running = state.phase === 'loading' || state.phase === 'reveal'
-  const showResults = state.phase !== 'idle' && state.phase !== 'error'
+  const showResults = state.phase !== 'idle' && state.phase !== 'ready' && state.phase !== 'error'
+  const runPredict = () => {
+    if (state.request && !running) {
+      resetFocus()
+      start(state.request)
+    }
+  }
   const uploadError = localError ?? state.rejection
 
   return (
@@ -142,6 +148,9 @@ export default function Predict() {
           imagesFailed={manifestFailed}
           selectedId={selectedId}
           running={running && source === 'curated'}
+          canPredict={state.request !== null && state.phase !== 'error'}
+          predicting={running}
+          onPredict={runPredict}
           onPick={pick}
           onFile={takeFile}
           uploadError={uploadError}

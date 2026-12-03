@@ -14,6 +14,9 @@ interface SourcePanelProps {
   imagesFailed: boolean
   selectedId: string | null
   running: boolean
+  canPredict: boolean
+  predicting: boolean
+  onPredict: () => void
   onPick: (image: CuratedImage) => void
   onFile: (file: File) => void
   uploadError: string | null
@@ -33,6 +36,9 @@ export function SourcePanel({
   imagesFailed,
   selectedId,
   running,
+  canPredict,
+  predicting,
+  onPredict,
   onPick,
   onFile,
   uploadError,
@@ -136,6 +142,15 @@ export function SourcePanel({
           </p>
         </div>
       )}
+
+      <button
+        type="button"
+        className="btn btn-primary predict-btn"
+        disabled={!canPredict || predicting}
+        onClick={onPredict}
+      >
+        {predicting ? 'Predicting…' : 'Predict'}
+      </button>
     </aside>
   )
 }

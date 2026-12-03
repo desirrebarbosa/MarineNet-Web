@@ -156,6 +156,11 @@ export function Viewer(props: ViewerProps) {
               <span className="vh">Running MarineNet</span>
             </>
           ) : null}
+          {state.phase === 'ready' && photo ? (
+            <span>
+              <b>{photo.name}</b> · press Predict to run MarineNet
+            </span>
+          ) : null}
           {done && photo && result ? (
             <>
               <span aria-hidden="true">

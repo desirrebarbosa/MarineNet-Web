@@ -91,6 +91,7 @@ export function Results(props: ResultsProps) {
           <h2>Detections</h2>
           <span className="small">{detCount}</span>
         </div>
+        {done && result.boxes.length ? <p className="small hint">Click a row to show only that class. Click it again to show all.</p> : null}
         {waiting ? <Skeleton rows={4} /> : null}
         {done ? (
           result.boxes.length ? (
@@ -100,6 +101,8 @@ export function Results(props: ResultsProps) {
                   <button
                     type="button"
                     className={`rowbtn${(b.score ?? 0) < threshold ? ' below' : ''}`}
+                    aria-pressed={isolated === b.label}
+                    onClick={() => props.onIsolate(isolated === b.label ? null : b.label)}
                     onMouseEnter={() => props.onHotDetection(i)}
                     onMouseLeave={() => props.onHotDetection(null)}
                     onFocus={() => props.onHotDetection(i)}

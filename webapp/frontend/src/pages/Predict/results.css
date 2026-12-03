@@ -6,6 +6,7 @@
 .predict .res-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .predict .res-h h2 { font-size: 1.15rem; }
 .predict .res-h .small { color: var(--ink-2); }
+.predict .hint { margin: -4px 0 8px; color: var(--ink-2); max-width: none; }
 
 .predict .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .predict .rows li { margin: 0; }
