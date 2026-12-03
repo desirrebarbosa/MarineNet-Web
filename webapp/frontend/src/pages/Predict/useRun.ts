@@ -9,7 +9,7 @@ import type { RenderBox } from '../../lib/render'
 import { fetchBlob, loadImageFromBlob, prefersReducedMotion } from './media'
 import { fileStem } from './upload'
 
-export type Phase = 'idle' | 'loading' | 'reveal' | 'done' | 'error'
+export type Phase = 'idle' | 'ready' | 'loading' | 'reveal' | 'done' | 'error'
 
 export type RunRequest = { kind: 'curated'; image: CuratedImage } | { kind: 'upload'; file: File }
 
@@ -54,6 +54,7 @@ export interface RunApi {
   state: RunState
   clockRef: { readonly current: Clock }
   subscribe: (fn: () => void) => () => void
+  load: (request: RunRequest) => void
   start: (request: RunRequest) => void
   retry: () => void
   cancel: () => void
@@ -92,6 +93,9 @@ export function useRun(): RunApi {
   const rafRef = useRef(0)
   const clockRef = useRef<Clock>({ phase: 'idle', scan: 0, r: 0, elapsedMs: 0 })
   const listeners = useRef(new Set<() => void>())
+  const loadTokenRef = useRef(0)
+  const loadAbortRef = useRef<AbortController | null>(null)
+  const preparedRef = useRef<{ request: RunRequest; blob: Promise<Blob>; failed: boolean } | null>(null)
 
   const notify = useCallback(() => {
     listeners.current.forEach((fn) => fn())
@@ -111,8 +115,66 @@ export function useRun(): RunApi {
     cancelAnimationFrame(rafRef.current)
   }, [])
 
+  const load = useCallback(
+    (request: RunRequest) => {
+      invalidate()
+      loadTokenRef.current++
+      loadAbortRef.current?.abort()
+      const loadToken = loadTokenRef.current
+      const controller = new AbortController()
+      loadAbortRef.current = controller
+      requestRef.current = request
+      clockRef.current.phase = 'idle'
+
+      const curated = request.kind === 'curated' ? request.image : null
+      const name = curated ? curated.id : request.kind === 'upload' ? request.file.name : ''
+      const photo: Photo = {
+        id: curated ? curated.id : fileStem(name),
+        name,
+        width: curated?.width ?? 0,
+        height: curated?.height ?? 0,
+        image: null,
+        gt: null,
+      }
+      setState({ ...IDLE, phase: 'ready', request, photo })
+
+      const patchPhoto = (patch: Partial<Photo>) => {
+        if (loadTokenRef.current !== loadToken) return
+        setState((s) => (s.photo ? { ...s, photo: { ...s.photo, ...patch } } : s))
+      }
+
+      const blob = (async () => {
+        const data =
+          request.kind === 'curated' ? await fetchBlob(curatedUrl(request.image.file), controller.signal) : request.file
+        if (loadTokenRef.current === loadToken) {
+          loadImageFromBlob(data).then(
+            (image) =>
+              patchPhoto({
+                image,
+                ...(photo.width ? {} : { width: image.naturalWidth, height: image.naturalHeight }),
+              }),
+            () => {
+            },
+          )
+          if (curated) void loadGroundTruth(curated).then((gt) => patchPhoto({ gt }))
+        }
+        return data
+      })()
+      const prepared = { request, blob, failed: false }
+      blob.catch(() => {
+        prepared.failed = true
+      })
+      preparedRef.current = prepared
+      notify()
+    },
+    [invalidate, notify],
+  )
+
   const start = useCallback(
     (request: RunRequest) => {
+      const prepared = preparedRef.current
+      if (!prepared || prepared.request !== request || prepared.failed) load(request)
+      const blobPromise = preparedRef.current!.blob
       invalidate()
       const token = tokenRef.current
       const controller = new AbortController()
@@ -127,26 +189,12 @@ export function useRun(): RunApi {
       clock.r = 0
       clock.elapsedMs = 0
 
-      const curated = request.kind === 'curated' ? request.image : null
-      const name = curated ? curated.id : request.kind === 'upload' ? request.file.name : ''
-      const filename = curated ? curated.file : request.kind === 'upload' ? request.file.name : ''
-      const photo: Photo = {
-        id: curated ? curated.id : fileStem(name),
-        name,
-        width: curated?.width ?? 0,
-        height: curated?.height ?? 0,
-        image: null,
-        gt: null,
-      }
-      setState({ phase: 'loading', request, photo, result: null, error: null, rejection: null })
+      const name = request.kind === 'curated' ? request.image.id : request.file.name
+      const filename = request.kind === 'curated' ? request.image.file : request.file.name
+      setState((s) => ({ ...s, phase: 'loading', request, result: null, error: null, rejection: null }))
 
       let pending: RunResult | null = null
       let revealStart = 0
-
-      const patchPhoto = (patch: Partial<Photo>) => {
-        if (!alive()) return
-        setState((s) => (s.photo ? { ...s, photo: { ...s.photo, ...patch } } : s))
-      }
 
       const finish = () => {
         clock.phase = 'done'
@@ -183,22 +231,8 @@ export function useRun(): RunApi {
 
       void (async () => {
         try {
-          const blob =
-            request.kind === 'curated'
-              ? await fetchBlob(curatedUrl(request.image.file), controller.signal)
-              : request.file
+          const blob = await blobPromise
           if (!alive()) return
-          loadImageFromBlob(blob).then(
-            (image) =>
-              patchPhoto({
-                image,
-                ...(photo.width ? {} : { width: image.naturalWidth, height: image.naturalHeight }),
-              }),
-            () => {
-            },
-          )
-          if (curated) void loadGroundTruth(curated).then((gt) => patchPhoto({ gt }))
-
           const response = await predict(blob, filename, controller.signal)
           if (!alive()) return
           const png = response.segmentation?.class_map_png
@@ -232,7 +266,7 @@ export function useRun(): RunApi {
         }
       })()
     },
-    [invalidate, notify],
+    [invalidate, load, notify],
   )
 
   const retry = useCallback(() => {
@@ -241,6 +275,9 @@ export function useRun(): RunApi {
 
   const cancel = useCallback(() => {
     invalidate()
+    loadTokenRef.current++
+    loadAbortRef.current?.abort()
+    preparedRef.current = null
     requestRef.current = null
     clockRef.current.phase = 'idle'
     setState(IDLE)
@@ -250,11 +287,13 @@ export function useRun(): RunApi {
   useEffect(
     () => () => {
       tokenRef.current++
+      loadTokenRef.current++
       abortRef.current?.abort()
+      loadAbortRef.current?.abort()
       cancelAnimationFrame(rafRef.current)
     },
     [],
   )
 
-  return { state, clockRef, subscribe, start, retry, cancel }
+  return { state, clockRef, subscribe, load, start, retry, cancel }
 }
