@@ -177,6 +177,26 @@ describe('Predict', () => {
     expect(calls).toHaveLength(1)
   })
 
+  it('shows only the class clicked on the image, and all classes on a second click or on empty water', async () => {
+    await open()
+    await act(async () => calls[0].resolve(response(5, 0.91)))
+    await screen.findByRole('region', { name: 'Detections' })
+    const canvas = document.querySelector('.pane canvas') as HTMLCanvasElement
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 480, height: 360 }) as DOMRect
+    const lastOnly = () => (vi.mocked(drawScene).mock.calls.at(-1)![2] as DrawOptions).only
+    const fishRow = within(screen.getByRole('region', { name: 'Detections' })).getByRole('button', { name: /^fish/ })
+
+    fireEvent.click(canvas, { clientX: 100, clientY: 100 })
+    expect(lastOnly()).toBe(5)
+    expect(fishRow).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(canvas, { clientX: 100, clientY: 100 })
+    expect(lastOnly()).toBeNull()
+    fireEvent.click(canvas, { clientX: 100, clientY: 100 })
+    fireEvent.click(canvas, { clientX: 400, clientY: 300 })
+    expect(lastOnly()).toBeNull()
+    expect(calls).toHaveLength(1)
+  })
+
   it('shows only the clicked detection class, and all classes on a second click', async () => {
     await open()
     await act(async () => calls[0].resolve(response(5, 0.91)))

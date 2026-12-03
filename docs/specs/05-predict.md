@@ -48,6 +48,7 @@ Reference: the Predict view of `design/marinenet-design.html`. Its script contai
 
 - Clicking a curated thumbnail, accepting a file, or opening Predict for the first time (the first curated photo) only loads the photo into the viewer. A full-width **Predict** button at the bottom of the source panel starts the run; it reads "Predicting…" and is disabled while a run is in flight. Every press runs the model again. There is no result cache.
 - Detection rows are clickable: a click shows only that class (boxes and mask), a second click shows all classes again. This shares the isolate state with the Segmentation rows.
+- The image is clickable too, once a run is done: clicking a mask pixel or a visible box (the smallest one under the cursor) shows only that class, clicking the same class again or empty water shows all classes. The cursor becomes a pointer over anything clickable.
 - Starting a run aborts the previous one (`AbortController`). Late responses are ignored (token check).
 - For a curated photo, fetch the JPEG from `public/data/curated` as a Blob and send it as the file.
 - Phases: `loading` (request in flight) → `reveal` → `done`, or `error`. When the response arrives, finish the current sweep before starting the reveal (start it when the sweep is within the last 10 %), so the line never jumps.
